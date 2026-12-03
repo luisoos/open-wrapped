@@ -1,0 +1,3 @@
+start_time,end_time,duration_sec,app_bundle_id,device_id
+2026-03-12 09:00:00,2026-03-12 09:45:00,2700,com.microsoft.VSCode,
+2026-03-12 10:00:00,2026-03-12 10:15:00,900,com.apple.Safari,00000000-0000-0000-0000-000000000001
