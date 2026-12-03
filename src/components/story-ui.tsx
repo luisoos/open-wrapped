@@ -4,6 +4,31 @@ import type { RankedItem } from '../analytics/engine';
 import { formatNumber, rankValue, safePercent } from '../lib/format';
 import { CountUp } from './CountUp';
 
+export function BrandMark({
+  size = 16,
+  accent = '#FAFAFA',
+  className = '',
+}: {
+  size?: number;
+  accent?: string;
+  className?: string;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 20 20"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+    >
+      <rect x="1.25" y="1.25" width="17.5" height="17.5" rx="5.25" stroke="currentColor" strokeOpacity="0.3" />
+      <rect x="6" y="5.6" width="2.5" height="8.8" rx="1.25" fill={accent} />
+      <rect x="11.5" y="5.6" width="2.5" height="5.4" rx="1.25" fill="currentColor" fillOpacity="0.55" />
+    </svg>
+  );
+}
+
 export const staggerContainer = {
   hidden: {},
   show: { transition: { staggerChildren: 0.065, delayChildren: 0.14 } },
@@ -27,10 +52,22 @@ export function Reveal({ children, className, style }: { children: ReactNode; cl
   );
 }
 
-export function Pill({ children, accent = '#f0abfc', className = '' }: { children: ReactNode; accent?: string; className?: string }) {
+export function Pill({
+  children,
+  accent = '#f0abfc',
+  className = '',
+  compact = false,
+}: {
+  children: ReactNode;
+  accent?: string;
+  className?: string;
+  compact?: boolean;
+}) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border font-bold uppercase ${
+        compact ? 'px-2 py-0.5 text-[8px] tracking-[0.1em]' : 'px-2.5 py-1 text-[10px] tracking-[0.16em]'
+      } ${className}`}
       style={{ borderColor: `${accent}45`, backgroundColor: `${accent}16`, color: accent }}
     >
       {children}

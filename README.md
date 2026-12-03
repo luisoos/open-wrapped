@@ -1,34 +1,66 @@
 # local-wrapped
 
-**Your entire digital year, unwrapped — 100% locally in your browser.**
+**Your year across every app, computed locally — a private, Spotify-Wrapped-style story built from your own data exports.**
 
-[![Privacy: 100% Client-Side](https://img.shields.io/badge/privacy-100%25%20client--side-brightgreen.svg)](#privacy--architecture)
-[![Tests: Vitest](https://img.shields.io/badge/tests-vitest-6da55f.svg)](#development)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-blueviolet.svg)](#contributing--pull-requests)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](#license)
+[![Live Demo](https://img.shields.io/badge/live_demo-open_wrapped-4ADE80?style=flat-square)](https://luisoos.github.io/open-wrapped/)
+[![Deploy](https://github.com/luisoos/open-wrapped/actions/workflows/deploy.yml/badge.svg)](https://github.com/luisoos/open-wrapped/actions/workflows/deploy.yml)
+[![Privacy](https://img.shields.io/badge/privacy-100%25_client--side-67E8F9?style=flat-square)](#privacy-architecture)
+[![Tests](https://img.shields.io/badge/tests-vitest-6DA55F?style=flat-square)](#local-development)
+[![License](https://img.shields.io/badge/license-MIT-A1A1AA?style=flat-square)](#license)
 
----
+Drop raw exports from Spotify, YouTube, ChatGPT, Gemini, Screen Time, Zepp/Amazfit, FitX and GitHub. `local-wrapped` normalizes them into one event stream, computes deterministic analytics and cross-domain correlations, then plays the result as an animated story you can export as PNG.
 
-## Overview
-
-Most platforms give you isolated year-in-review summaries—or none at all. **local-wrapped** brings your personal data exports together into a single, interactive, Spotify-Wrapped-style story experience without ever uploading a single byte to a server.
-
-Drop your raw GDPR/platform export `.zip`, `.tar.gz`, `.json`, `.csv`, `.txt`, or `.pdf` files into the browser, and `local-wrapped` parses, normalizes, and correlates your year across music, video, AI usage, screen time, fitness, sleep, and coding activity.
-
-No account. No backend. No analytics. No AI calls on your private data.
+No account. No backend. No upload. No network requests.
 
 ---
 
-## Privacy & Architecture
+## Preview
 
-Personal logs (chat histories, health metrics, screen time, gym check-ins) are deeply sensitive. `local-wrapped` is built as a pure static web app so you never have to trust a third-party backend or connect OAuth tokens:
+| Wrapped story | Deep stats | Year in review |
+| :---: | :---: | :---: |
+| <img src="public/screenshots/preview-01.png" width="260" alt="local-wrapped story slide" /> | <img src="public/screenshots/preview-02.png" width="260" alt="local-wrapped source analytics slide" /> | <img src="public/screenshots/preview-03.png" width="260" alt="local-wrapped year in review card" /> |
 
-* **Zero Backend & Zero Network Requests:** Hosted purely as static files. All archive extraction (`jszip` + `DecompressionStream`), PDF parsing (`pdfjs-dist`), normalization, and aggregation run inside a dedicated Web Worker in browser RAM. A strict Content Security Policy includes `connect-src 'none'`.
-* **No AI Required on Your Data:** Insights, streaks, heatmaps, and cross-domain correlations are computed deterministically in TypeScript—no LLM reads your private prompts or health logs.
-* **Never Blocks the UI:** Large ZIP/TAR.GZ files are expanded and parsed off the main thread, with file-by-file progress streamed back to the React interface.
-* **Unified Event Schema + Adapter Pattern:** Every platform export is mapped to a single normalized `UnifiedEvent` interface via isolated, stateless parser modules in `src/parsers/`.
+All previews are standardized to a 9:16 aspect ratio at 900 × 1600 px.
 
-The CSP in `index.html` locks the app down:
+---
+
+## Supported Sources & Export Formats
+
+| Source | Expected export | Extracted metrics |
+| :--- | :--- | :--- |
+| **Spotify** | `StreamingHistory_music_*.json` or Extended Streaming History JSON | Listening hours, top artists and tracks, longest streak, peak hour, listening persona |
+| **YouTube** | Google Takeout `watch-history.json` | Videos watched, top channels, peak binge hour, ad filtering |
+| **ChatGPT** | OpenAI `conversations.json` | Prompt and response counts, words exchanged, sessions, peak thinking hour, top topics |
+| **Gemini** | Google Takeout `MyActivity.json` / `Meine Aktivitäten.json` | Prompt frequency, sessions, timing, combined AI persona with ChatGPT |
+| **Screen Time** | macOS / iOS `knowledgeC.db` CSV export | Screen hours, Mac vs. iPhone split, top apps by hours, peak hour |
+| **Zepp / Amazfit** | Zepp GDPR `SPORT`, `SLEEP`, `ACTIVITY` CSV files | Workouts, calories, step counts, sleep duration and phases |
+| **FitX** | Self-service check-in history (`.csv`, `.txt`, `.pdf`) | Gym visits, studio names, training weekday and hour; one-hour default duration for check-ins |
+| **GitHub** | Account export JSON or REST Events JSON | Commits, pull requests, repositories, coding streak, favorite hour and weekday |
+
+Upload files individually or drop a complete `.zip` / `.tar.gz`. The parser registry auto-detects formats from filenames and content structure.
+
+### Cross-domain correlations
+
+When compatible sources are present, the analytics engine also surfaces:
+
+- **Gym days vs. rest days** — average Spotify listening and screen time on training days compared with rest days.
+- **Late-night tax** — average sleep duration after late-night GitHub, AI and screen activity compared with calm nights.
+- **Builder vs. consumer** — active creation (commits, PRs, AI sessions) contrasted with passive consumption (YouTube and social screen time).
+
+All insights are plain TypeScript. No LLM touches your data.
+
+---
+
+## Privacy Architecture
+
+`local-wrapped` is a static single-page app. There is no server component and no telemetry.
+
+- **Zero network requests** — the Content Security Policy includes `connect-src 'none';`, so the app cannot call an API even by accident.
+- **Web Worker RAM execution** — ZIP/TAR extraction (`jszip` + `DecompressionStream`), PDF parsing (`pdfjs-dist`), CSV/JSON parsing and analytics all run inside a dedicated worker. The UI thread stays responsive on large exports.
+- **Local-only files** — selected files are read into the current tab, parsed in worker memory, and discarded when you leave. Nothing is persisted or transmitted.
+- **No external assets** — system font stacks only; no font CDNs, analytics scripts or remote images.
+
+The CSP in [`index.html`](./index.html):
 
 ```html
 default-src 'self';
@@ -41,56 +73,7 @@ connect-src 'none';
 
 ---
 
-## Supported Data Sources
-
-| Source | Expected Export File | Extracted Signals |
-| :--- | :--- | :--- |
-| **Spotify** | `StreamingHistory_music_*.json` / Extended Streaming History | Listening hours, top tracks & artists, peak hours, streaks, listening persona |
-| **YouTube** | Google Takeout `watch-history.json` | Watch volume, top channels, peak binge hour, ad filtering |
-| **ChatGPT** | OpenAI `conversations.json` | Prompt/response counts, word volume, conversation timing, top topics |
-| **Gemini** | Google Takeout `MyActivity.json` (`Meine Aktivitäten`) | Prompt frequency, topics, temporal patterns |
-| **Screen Time** | macOS / iOS `knowledgeC.db` CSV export | App usage, Mac vs. iPhone split, top apps, peak attention hour |
-| **Amazfit / Zepp** | Zepp GDPR export CSV files (`SPORT`, `SLEEP`, `ACTIVITY`) | Workouts, calories, daily steps, sleep duration and phases |
-| **FitX** | Self-service check-in history (`.csv`, `.txt`, `.pdf`) | Gym visit timestamps, studios, workout duration |
-| **GitHub** | Account export JSON / REST events JSON | Commits, pull requests, repositories, coding streaks, favorite hours |
-
-Parser fixtures live in [`fixtures/`](./fixtures) and are covered by the Vitest suite.
-
----
-
-## The Wrapped Experience
-
-The story player runs at `100dvh` with a centered mobile-story card on desktop and a full-bleed layout on phones.
-
-* **Dynamic deck:** Only slides for sources you actually loaded are included, followed by applicable cross-domain correlations and a shareable bento summary card.
-* **Directional transitions:** Framer Motion spring choreography, staggered entrances, animated count-ups, and custom CSS bar/circadian charts.
-* **Story controls:** Seven-second requestAnimationFrame auto-advance, segmented progress bars, hold-to-pause, pause/play, left/right tap zones, and `ArrowLeft` / `ArrowRight` / `Space` keyboard controls.
-* **1-click PNG export:** Every slide can be saved at 2× pixel ratio through `html-to-image`, with navigation controls hidden during capture.
-* **Demo mode:** “Try Demo Wrapped” instantly launches a deterministic, full-year 2026 dataset spanning all eight sources—no files required.
-
----
-
-## Cross-Domain Insights
-
-When compatible sources are loaded, the deterministic analytics engine surfaces patterns single-app recaps cannot see:
-
-* **Gym Days vs. Rest Days:** Compare average Spotify listening time and screen time on FitX/Zepp training days versus rest days.
-* **Late-Night AI & Sleep Index:** Compare sleep duration after high-intensity late-night (23:00–05:00) GitHub, AI, and screen activity with calm nights.
-* **Builder vs. Consumer Ratio:** Contrast active creation (GitHub commits/PRs + AI sessions) against passive consumption (YouTube + social screen time). Both sides must be present.
-
----
-
-## Tech Stack
-
-* **Framework:** Vite + React 19 + TypeScript (strict mode)
-* **Styling & Motion:** Tailwind CSS + Framer Motion + Lucide React
-* **In-Browser Processing:** Web Workers + `jszip` + `DecompressionStream` + `pdfjs-dist`
-* **Export:** `html-to-image` (2× PNG slide export)
-* **Testing:** Vitest (parser, archive, analytics, correlation, and demo-dataset coverage)
-
----
-
-## Development
+## Local Development
 
 Requires Node.js 20+ and pnpm.
 
@@ -107,24 +90,31 @@ pnpm test -- --run
 pnpm build
 ```
 
-The production build is emitted to `dist/` and contains only static assets.
+The production build is emitted to `dist/` as static files and can be hosted anywhere.
 
 ---
 
-## Contributing & Pull Requests
+## Adding a Parser
 
-**Extensions and new platform parsers are warmly welcomed as Pull Requests!**
+Parsers are isolated adapters in [`src/parsers/`](./src/parsers). Adding a platform does not require changing the UI or analytics core.
 
-Because `local-wrapped` uses a strict adapter pattern, adding support for a new service (such as **Apple Health**, **Strava**, **Steam**, **Letterboxd**, **WhatsApp**, **Netflix**, or **Goodreads**) requires zero changes to the UI or analytics core.
+1. **Add a synthetic fixture** — place a small anonymized export sample in [`fixtures/`](./fixtures). Never commit real personal data.
+2. **Create the adapter** — add `src/parsers/<platform>.ts` with `detect()` and `parse()` functions returning `UnifiedEvent[]`.
+3. **Register it** — add the adapter to [`src/parsers/registry.ts`](./src/parsers/registry.ts) and extend the relevant `SourceType` / `EventCategory` unions.
+4. **Test it** — cover detection, malformed rows and real fixture parsing in [`tests/parsers.test.ts`](./tests/parsers.test.ts); add analytics coverage when introducing new metrics.
+5. **Verify** — run typecheck, tests and build, then open a PR describing where users can download the export.
 
-### How to Add a New Platform Adapter
+New correlation cards, story themes and accessibility improvements are equally welcome.
 
-1. **Add an anonymized fixture:** Place a small, synthetic 5–10 line sample export file in `fixtures/` (never commit real personal data).
-2. **Create a parser module:** Add `src/parsers/<platform>.ts` exporting a `detect` function plus a `parse` function, then register the adapter in `src/parsers/registry.ts`.
-3. **Add unit tests:** Verify parsing and edge cases in `tests/parsers.test.ts`, and make sure all three verification commands pass.
-4. **Open a PR:** Briefly describe the export format and how users can download it from the platform.
+---
 
-Ideas for PRs beyond new parsers—such as new correlation cards, custom slide themes, or accessibility improvements—are equally welcome.
+## Tech Stack
+
+- **Framework:** Vite + React 19 + TypeScript (strict)
+- **Styling & motion:** Tailwind CSS + Framer Motion + Lucide React
+- **In-browser processing:** Web Workers + `jszip` + `DecompressionStream` + `pdfjs-dist`
+- **Image export:** `html-to-image` at 2× pixel ratio
+- **Testing:** Vitest
 
 ---
 

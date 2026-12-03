@@ -17,13 +17,35 @@ import type { Analytics } from '../analytics/engine';
 import { formatCompact, formatHours, formatNumber, hourLabel } from '../lib/format';
 import type { StorySlide } from '../lib/story';
 import { CountUp } from './CountUp';
-import { BigMetric, CircadianChart, Pill, RankList, Reveal, SplitBar, StatTile, WeekBars, staggerContainer } from './story-ui';
+import {
+  BigMetric,
+  BrandMark,
+  CircadianChart,
+  Pill,
+  RankList,
+  Reveal,
+  SplitBar,
+  StatTile,
+  WeekBars,
+  staggerContainer,
+} from './story-ui';
+
+const SOURCE_LABELS: Record<string, string> = {
+  spotify: 'Spotify',
+  youtube: 'YouTube',
+  chatgpt: 'ChatGPT',
+  gemini: 'Gemini',
+  screentime: 'Screen Time',
+  zepp: 'Zepp',
+  fitx: 'FitX',
+  github: 'GitHub',
+};
 
 function Brand({ slide, year }: { slide: StorySlide; year: number }) {
   return (
     <Reveal className="flex shrink-0 items-center justify-between pr-10">
       <div className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-[0.22em] text-white/70">
-        <Sparkles size={11} style={{ color: slide.theme.accent }} />
+        <BrandMark size={13} accent={slide.theme.accent} />
         local-wrapped
       </div>
       <span className="rounded-full border border-white/15 bg-black/20 px-2 py-1 text-[9px] font-black tabular-nums tracking-[0.16em] text-white/70">
@@ -93,18 +115,20 @@ function IntroSlide({ analytics, slide }: { analytics: Analytics; slide: StorySl
         </Reveal>
       }
     >
-      <div className="flex min-h-full flex-col justify-center">
+      <div className="flex min-h-full min-w-0 flex-col justify-center py-1">
         <Reveal>
-          <div className="mb-4 flex items-center gap-2">
-            <Pill accent={slide.theme.accent}>
+          <div className="mb-3 flex flex-wrap items-center gap-1.5">
+            <Pill accent={slide.theme.accent} compact>
               <ShieldCheck size={10} /> 0 bytes uploaded
             </Pill>
-            <Pill accent="#67e8f9">offline wrapped</Pill>
+            <Pill accent="#67e8f9" compact>
+              offline wrapped
+            </Pill>
           </div>
         </Reveal>
         <Reveal>
-          <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-white/55">Your {analytics.year}</p>
-          <h1 className="font-display mt-2 text-[clamp(3.2rem,15vw,5.4rem)] font-black leading-[0.94] tracking-[-0.07em] text-white">
+          <p className="text-[9px] font-bold uppercase tracking-[0.24em] text-white/55">Your {analytics.year}</p>
+          <h1 className="font-display mt-1.5 max-w-full text-[2.45rem] font-black leading-[1.04] tracking-[-0.035em] text-white sm:text-[2.85rem]">
             Your year,
             <br />
             <span
@@ -115,29 +139,29 @@ function IntroSlide({ analytics, slide }: { analytics: Analytics; slide: StorySl
             </span>
           </h1>
         </Reveal>
-        <Reveal className="mt-4 max-w-[30ch]">
-          <p className="text-[12px] leading-relaxed text-white/60">
+        <Reveal className="mt-2.5 max-w-[32ch]">
+          <p className="text-[11px] leading-[1.55] text-white/60">
             {sources} data sources. One private story. Everything stayed inside your browser.
           </p>
         </Reveal>
-        <div className="mt-6 grid grid-cols-2 gap-2">
-          <Reveal className="rounded-2xl border border-white/10 bg-black/20 p-3 backdrop-blur">
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <Reveal className="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 backdrop-blur">
             <p className="text-[8px] font-bold uppercase tracking-[0.18em] text-white/40">tracked events</p>
-            <p className="mt-1 text-2xl font-black text-white">
+            <p className="mt-1 text-xl font-black leading-none text-white">
               <CountUp value={analytics.overview.totalEvents} />
             </p>
           </Reveal>
-          <Reveal className="rounded-2xl border border-white/10 bg-black/20 p-3 backdrop-blur">
+          <Reveal className="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 backdrop-blur">
             <p className="text-[8px] font-bold uppercase tracking-[0.18em] text-white/40">hours of life</p>
-            <p className="mt-1 text-2xl font-black text-white">
+            <p className="mt-1 text-xl font-black leading-none text-white">
               <CountUp value={analytics.overview.totalHours} decimals={1} />
             </p>
           </Reveal>
         </div>
-        <Reveal className="mt-4 flex flex-wrap gap-1.5">
+        <Reveal className="mt-3 flex flex-wrap gap-1">
           {analytics.sources.map((source) => (
-            <Pill key={source} accent={slide.theme.accent}>
-              {source}
+            <Pill key={source} accent={slide.theme.accent} compact>
+              {SOURCE_LABELS[source] ?? source}
             </Pill>
           ))}
         </Reveal>
