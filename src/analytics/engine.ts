@@ -251,7 +251,14 @@ function isLateNight(date: Date): boolean {
 }
 
 export function computeAnalytics(input: UnifiedEvent[]): Analytics {
-  const events = input.filter((event) => isDate(event.timestamp));
+  const validEvents = input.filter((event) => isDate(event.timestamp));
+  const years = new Map<number, number>();
+  for (const event of validEvents) {
+    const date = isDate(event.timestamp);
+    if (date) years.set(date.getFullYear(), (years.get(date.getFullYear()) ?? 0) + 1);
+  }
+  const year = [...years.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]?.[0] ?? new Date().getFullYear();
+  const events = validEvents.filter((event) => isDate(event.timestamp)?.getFullYear() === year);
   const sourceCounts = {
     spotify: 0,
     youtube: 0,
@@ -263,7 +270,6 @@ export function computeAnalytics(input: UnifiedEvent[]): Analytics {
     github: 0,
   } satisfies Record<SourceType, number>;
 
-  const years = new Map<number, number>();
   const months = new Map<number, number>();
   const hours = Array.from({ length: 24 }, () => 0);
   const weekdays = Array.from({ length: 7 }, () => 0);
@@ -273,15 +279,13 @@ export function computeAnalytics(input: UnifiedEvent[]): Analytics {
     const date = isDate(event.timestamp);
     if (!date) continue;
     sourceCounts[event.source] += 1;
-    years.set(date.getFullYear(), (years.get(date.getFullYear()) ?? 0) + 1);
     months.set(date.getMonth(), (months.get(date.getMonth()) ?? 0) + 1);
     hours[date.getHours()] += 1;
     weekdays[(date.getDay() + 6) % 7] += 1;
     activeDays.add(dateKey(date));
   }
 
-  const year = [...years.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? new Date().getFullYear();
-  const monthEntry = [...months.entries()].sort((a, b) => b[1] - a[1])[0];
+  const monthEntry = [...months.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0];
   const totalHours = events.reduce((total, event) => total + (event.durationSec ?? 0), 0) / 3600;
   const overview: OverviewStats = {
     year,
@@ -591,7 +595,10 @@ function computeBuilderConsumer(
   const socialHours = rounded(socialSeconds / 3600);
   const builderScore = commits + aiSessions;
   const consumerScore = youtubeVideos + socialHours * 12;
-  if (builderScore + consumerScore <= 0) return null;
+  // A ratio only makes sense when both sides of the equation are present.
+  // This also guarantees the deck only adds the correlation after at least
+  // two compatible sources have been loaded.
+  if (builderScore <= 0 || consumerScore <= 0) return null;
   const total = builderScore + consumerScore;
   const builderShare = Math.round((builderScore / total) * 100);
   const consumerShare = 100 - builderShare;

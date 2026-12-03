@@ -1,5 +1,6 @@
 import JSZip from 'jszip';
 import { parseInput } from '../parsers/registry';
+import { fnv1a } from '../parsers/utils';
 import type { UnifiedEvent, ParseFileResult } from '../types/events';
 import type { ParseProgress, WorkerFile } from './messages';
 
@@ -112,7 +113,14 @@ export async function parseFiles(
       message: `Parsing ${file.name.split('/').pop()}`,
     });
     const result = await parseInput({ filename: file.name, content: file.content, bytes: file.bytes });
-    events.push(...result.events);
+    const offset = events.length;
+    const fileHash = fnv1a(result.filename);
+    events.push(
+      ...result.events.map((event, eventIndex) => ({
+        ...event,
+        id: `${event.id}-${fileHash}-${offset + eventIndex}`,
+      })),
+    );
     results.push({
       filename: result.filename,
       source: result.source,

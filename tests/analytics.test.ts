@@ -47,6 +47,18 @@ describe('global overview', () => {
     expect(analytics.overview.weekdayDistribution[0]).toBe(2); // Monday
     expect(analytics.overview.weekdayDistribution[4]).toBe(2); // Friday
   });
+
+  it('scopes the story to the dominant year and ignores other years', () => {
+    const analytics = computeAnalytics([
+      event('spotify', 'music', localIso(2025, 12, 30, 10), 'Old one', { durationSec: 3600 }),
+      event('spotify', 'music', localIso(2025, 12, 31, 10), 'Old two', { durationSec: 3600 }),
+      event('youtube', 'video', localIso(2026, 1, 2, 10), 'New one'),
+    ]);
+    expect(analytics.year).toBe(2025);
+    expect(analytics.overview.totalEvents).toBe(2);
+    expect(analytics.sources).toEqual(['spotify']);
+    expect(analytics.youtube).toBeUndefined();
+  });
 });
 
 describe('per-source stats', () => {
@@ -183,6 +195,18 @@ describe('cross-domain correlations', () => {
     expect(correlation?.builderScore).toBe(11);
     expect(correlation?.consumerScore).toBe(13);
     expect(correlation?.builderShare).toBe(46);
+  });
+
+  it('requires both builder and consumer sources for the ratio', () => {
+    const builderOnly = computeAnalytics([
+      event('github', 'coding', localIso(2026, 9, 1, 10), 'Push', { meta: { commits: 4 } }),
+      event('chatgpt', 'ai_chat', localIso(2026, 9, 1, 11), 'Build', { meta: { prompts: 2 } }),
+    ]);
+    const consumerOnly = computeAnalytics([
+      event('youtube', 'video', localIso(2026, 9, 1, 20), 'Video', { meta: { channel: 'X' } }),
+    ]);
+    expect(builderOnly.correlations.builderConsumer).toBeNull();
+    expect(consumerOnly.correlations.builderConsumer).toBeNull();
   });
 });
 

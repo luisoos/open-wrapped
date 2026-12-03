@@ -262,4 +262,16 @@ describe('worker archive handling', () => {
     expect(result.results[0]).toMatchObject({ source: 'unknown', eventCount: 0 });
     expect(result.results[0]?.warnings.join(' ')).toContain('No matching parser');
   });
+
+  it('keeps event ids unique when the same export is parsed twice', async () => {
+    const content = JSON.stringify([
+      { endTime: '2026-01-02 20:00:00', msPlayed: 120000, trackName: 'Song', artistName: 'Artist' },
+    ]);
+    const result = await parseFiles([
+      { name: 'spotify-one.json', content },
+      { name: 'spotify-two.json', content },
+    ]);
+    expect(result.events).toHaveLength(2);
+    expect(new Set(result.events.map((event) => event.id)).size).toBe(2);
+  });
 });

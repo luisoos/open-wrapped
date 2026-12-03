@@ -1,0 +1,324 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { toPng } from 'html-to-image';
+import { ChevronLeft, ChevronRight, Download, Loader2, Pause, Play, RotateCcw } from 'lucide-react';
+import { computeAnalytics } from '../analytics/engine';
+import { buildStory } from '../lib/story';
+import type { UnifiedEvent } from '../types/events';
+import { SlideContent } from './StorySlides';
+
+const SLIDE_DURATION_MS = 7000;
+
+interface WrappedPlayerProps {
+  events: UnifiedEvent[];
+  onRestart: () => void;
+}
+
+const slideVariants = {
+  enter: (direction: number) => ({
+    x: direction >= 0 ? '92%' : '-92%',
+    scale: 0.96,
+    opacity: 0,
+  }),
+  center: {
+    x: 0,
+    scale: 1,
+    opacity: 1,
+    transition: { type: 'spring' as const, stiffness: 230, damping: 28, mass: 0.9 },
+  },
+  exit: (direction: number) => ({
+    x: direction >= 0 ? '-52%' : '52%',
+    scale: 0.965,
+    opacity: 0,
+    transition: { duration: 0.32 },
+  }),
+};
+
+export function WrappedPlayer({ events, onRestart }: WrappedPlayerProps) {
+  const analytics = useMemo(() => computeAnalytics(events), [events]);
+  const slides = useMemo(() => buildStory(analytics), [analytics]);
+  const [index, setIndex] = useState(0);
+  const [direction, setDirection] = useState(1);
+  const [paused, setPaused] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const pausedRef = useRef(false);
+  const holdRef = useRef(false);
+  const progressRef = useRef(0);
+
+  const slide = slides[Math.min(index, slides.length - 1)];
+
+  useEffect(() => {
+    pausedRef.current = paused;
+  }, [paused]);
+
+  useEffect(() => {
+    progressRef.current = 0;
+    setProgress(0);
+  }, [index]);
+
+  const goNext = useCallback(() => {
+    setDirection(1);
+    setIndex((current) => Math.min(current + 1, slides.length - 1));
+  }, [slides.length]);
+
+  const goPrev = useCallback(() => {
+    setDirection(-1);
+    setIndex((current) => Math.max(current - 1, 0));
+  }, []);
+
+  const goTo = useCallback(
+    (target: number) => {
+      setDirection(target >= index ? 1 : -1);
+      setIndex(Math.max(0, Math.min(target, slides.length - 1)));
+    },
+    [index, slides.length],
+  );
+
+  const togglePause = useCallback(() => setPaused((value) => !value), []);
+
+  useEffect(() => {
+    let frame = 0;
+    let start = performance.now();
+    const tick = (now: number) => {
+      if (!pausedRef.current && !holdRef.current) {
+        const nextProgress = Math.min(1, (now - start) / SLIDE_DURATION_MS);
+        progressRef.current = nextProgress;
+        setProgress(nextProgress);
+        if (nextProgress >= 1) {
+          if (index < slides.length - 1) {
+            setDirection(1);
+            setIndex((current) => current + 1);
+          } else {
+            setPaused(true);
+          }
+          return;
+        }
+      } else {
+        start = now - progressRef.current * SLIDE_DURATION_MS;
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [index, slides.length]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        goNext();
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        goPrev();
+      } else if (event.code === 'Space') {
+        event.preventDefault();
+        togglePause();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [goNext, goPrev, togglePause]);
+
+  const exportPng = async () => {
+    if (!cardRef.current || exporting) return;
+    setExporting(true);
+    setExportError(null);
+    try {
+      const dataUrl = await toPng(cardRef.current, {
+        pixelRatio: 2,
+        cacheBust: true,
+        backgroundColor: '#09090B',
+        skipFonts: true,
+        filter: (node) => !(node instanceof HTMLElement && node.dataset.captureHide === 'true'),
+      });
+      const link = document.createElement('a');
+      link.download = `local-wrapped-${analytics.year}-${slide.kind}.png`;
+      link.href = dataUrl;
+      link.click();
+    } catch (error) {
+      setExportError(error instanceof Error ? error.message : 'Could not create this image.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const releaseHold = () => {
+    holdRef.current = false;
+  };
+
+  return (
+    <main className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[#09090B] text-white">
+      <div
+        className="pointer-events-none absolute inset-0 opacity-70 transition-[background] duration-700"
+        style={{
+          background: `radial-gradient(55% 42% at 18% 12%, ${slide.theme.glowA} 0%, transparent 70%), radial-gradient(55% 42% at 86% 88%, ${slide.theme.glowB} 0%, transparent 70%)`,
+        }}
+      />
+      <motion.div
+        aria-hidden
+        className="pointer-events-none absolute left-1/2 top-1/2 h-[70vmin] w-[70vmin] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[110px]"
+        animate={{ opacity: [0.16, 0.28, 0.16], scale: [0.96, 1.03, 0.96] }}
+        transition={{ duration: 9, repeat: Number.POSITIVE_INFINITY, ease: 'easeInOut' }}
+        style={{ backgroundColor: slide.theme.accent }}
+      />
+
+      <div className="relative z-10 mx-auto flex h-full w-full max-w-[470px] flex-col px-3 pb-2 pt-3 sm:w-[min(470px,calc((100dvh-96px)*0.5625))] sm:px-0 sm:py-4">
+        <div className="flex shrink-0 gap-1.5 px-0.5">
+          {slides.map((item, barIndex) => {
+            const width = barIndex < index ? 100 : barIndex === index ? progress * 100 : 0;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-label={`Go to slide ${barIndex + 1}`}
+                onClick={() => goTo(barIndex)}
+                className="group relative h-1 flex-1 overflow-hidden rounded-full bg-white/15"
+              >
+                <span
+                  className="absolute inset-y-0 left-0 rounded-full"
+                  style={{ width: `${width}%`, backgroundColor: barIndex <= index ? slide.theme.accent : 'transparent' }}
+                />
+              </button>
+            );
+          })}
+        </div>
+
+        <div
+          className="relative mt-2.5 min-h-0 flex-1 select-none overflow-hidden border border-white/10 shadow-[0_32px_90px_rgba(0,0,0,0.55)] sm:rounded-[2rem]"
+          onPointerDown={() => {
+            holdRef.current = true;
+          }}
+          onPointerUp={releaseHold}
+          onPointerLeave={releaseHold}
+          onPointerCancel={releaseHold}
+        >
+          <div
+            ref={cardRef}
+            className="relative h-full w-full overflow-hidden bg-[#0b0b0e] sm:rounded-[2rem]"
+            style={{ background: slide.theme.background }}
+          >
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -left-24 top-10 h-64 w-64 rounded-full blur-[80px]"
+              style={{ backgroundColor: slide.theme.glowA }}
+            />
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -bottom-24 -right-16 h-72 w-72 rounded-full blur-[90px]"
+              style={{ backgroundColor: slide.theme.glowB }}
+            />
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 opacity-[0.05]"
+              style={{
+                backgroundImage:
+                  'linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px)',
+                backgroundSize: '38px 38px',
+              }}
+            />
+
+            <AnimatePresence initial={false} custom={direction} mode="popLayout">
+              <motion.div
+                key={slide.id}
+                custom={direction}
+                variants={slideVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                className="absolute inset-0 z-10"
+              >
+                <SlideContent slide={slide} analytics={analytics} />
+              </motion.div>
+            </AnimatePresence>
+
+            <button
+              type="button"
+              onClick={goPrev}
+              aria-label="Previous slide"
+              className="absolute inset-y-0 left-0 z-20 w-[18%] cursor-w-resize bg-transparent focus:outline-none focus-visible:bg-white/10"
+            />
+            <button
+              type="button"
+              onClick={goNext}
+              aria-label="Next slide"
+              className="absolute inset-y-0 right-0 z-20 w-[18%] cursor-e-resize bg-transparent focus:outline-none focus-visible:bg-white/10"
+            />
+
+            <button
+              type="button"
+              data-capture-hide="true"
+              onClick={exportPng}
+              disabled={exporting}
+              aria-label="Save slide as PNG"
+              className="absolute right-3 top-3 z-30 inline-flex h-8 items-center gap-1.5 rounded-full border border-white/15 bg-black/35 px-2.5 text-[9px] font-bold uppercase tracking-[0.14em] text-white/75 backdrop-blur-md transition hover:bg-black/55 hover:text-white disabled:opacity-60"
+            >
+              {exporting ? <Loader2 size={12} className="animate-spin" /> : <Download size={12} />}
+              <span className="hidden sm:inline">Save PNG</span>
+            </button>
+
+            <div
+              data-capture-hide="true"
+              className="absolute inset-x-0 bottom-0 z-20 flex items-center justify-center gap-2 pb-3 pt-6 text-[8px] font-bold uppercase tracking-[0.18em] text-white/30"
+              style={{ background: 'linear-gradient(to top, rgba(0,0,0,.35), transparent)' }}
+            >
+              <span>hold to pause</span>
+              <span aria-hidden>·</span>
+              <span>tap sides to move</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative z-20 mt-2 flex shrink-0 items-center justify-between gap-2 px-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={goPrev}
+              disabled={index === 0}
+              aria-label="Previous slide"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/65 transition hover:bg-white/10 hover:text-white disabled:opacity-30"
+            >
+              <ChevronLeft size={17} />
+            </button>
+            <button
+              type="button"
+              onClick={togglePause}
+              aria-label={paused ? 'Resume story' : 'Pause story'}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/65 transition hover:bg-white/10 hover:text-white"
+            >
+              {paused ? <Play size={15} /> : <Pause size={15} />}
+            </button>
+            <button
+              type="button"
+              onClick={goNext}
+              disabled={index === slides.length - 1}
+              aria-label="Next slide"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/65 transition hover:bg-white/10 hover:text-white disabled:opacity-30"
+            >
+              <ChevronRight size={17} />
+            </button>
+          </div>
+          <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-white/35">
+            {String(index + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
+          </span>
+          <button
+            type="button"
+            onClick={onRestart}
+            className="flex h-9 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 text-[9px] font-bold uppercase tracking-[0.14em] text-white/60 transition hover:bg-white/10 hover:text-white"
+          >
+            <RotateCcw size={12} />
+            Start over
+          </button>
+        </div>
+        {exportError ? (
+          <p className="absolute bottom-14 left-1/2 z-30 -translate-x-1/2 rounded-full border border-rose-400/30 bg-rose-500/15 px-3 py-1.5 text-[10px] text-rose-200">
+            {exportError}
+          </p>
+        ) : null}
+      </div>
+    </main>
+  );
+}

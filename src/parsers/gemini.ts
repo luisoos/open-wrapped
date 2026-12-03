@@ -12,7 +12,7 @@ function cleanPrompt(value: string): string {
 
 export function detectGemini(input: ParserInput): boolean {
   const filename = input.filename.toLowerCase();
-  if (/myactivity|meine aktivit|gemini|activity/.test(filename)) return true;
+  if (/myactivity|meine.?aktivit|gemini/.test(filename)) return true;
   const rows = asArray(parseJson(input.content));
   return rows.some(
     (row) =>

@@ -1,0 +1,541 @@
+import { motion } from 'framer-motion';
+import {
+  ArrowUpRight,
+  Brain,
+  Dumbbell,
+  GitBranch,
+  Monitor,
+  MoonStar,
+  Music2,
+  ShieldCheck,
+  Sparkles,
+  Youtube,
+  Zap,
+} from 'lucide-react';
+import type { Analytics } from '../analytics/engine';
+import { formatCompact, formatHours, formatNumber, hourLabel } from '../lib/format';
+import type { StorySlide } from '../lib/story';
+import { CountUp } from './CountUp';
+import { BigMetric, CircadianChart, Pill, RankList, Reveal, SplitBar, StatTile, WeekBars, staggerContainer } from './story-ui';
+
+function Brand({ slide, year }: { slide: StorySlide; year: number }) {
+  return (
+    <Reveal className="flex shrink-0 items-center justify-between pr-10">
+      <div className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-[0.22em] text-white/70">
+        <Sparkles size={11} style={{ color: slide.theme.accent }} />
+        local-wrapped
+      </div>
+      <span className="rounded-full border border-white/15 bg-black/20 px-2 py-1 text-[9px] font-black tabular-nums tracking-[0.16em] text-white/70">
+        {year}
+      </span>
+    </Reveal>
+  );
+}
+
+function SlideHeading({ kicker, title, accent }: { kicker: string; title: string; accent: string }) {
+  return (
+    <Reveal className="mt-5">
+      <p className="text-[9px] font-bold uppercase tracking-[0.2em]" style={{ color: accent }}>
+        {kicker}
+      </p>
+      <h2 className="font-display mt-1.5 max-w-[16ch] text-[clamp(1.65rem,7vw,2.3rem)] font-black leading-[0.98] text-white">{title}</h2>
+    </Reveal>
+  );
+}
+
+function IntroSlide({ analytics, slide }: { analytics: Analytics; slide: StorySlide }) {
+  const sources = analytics.sources.length;
+  return (
+    <>
+      <Brand slide={slide} year={analytics.year} />
+      <div className="flex min-h-0 flex-1 flex-col justify-center">
+        <Reveal>
+          <div className="mb-4 flex items-center gap-2">
+            <Pill accent={slide.theme.accent}>
+              <ShieldCheck size={10} /> 0 bytes uploaded
+            </Pill>
+            <Pill accent="#67e8f9">offline wrapped</Pill>
+          </div>
+        </Reveal>
+        <Reveal>
+          <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-white/55">Your {analytics.year}</p>
+          <h1 className="font-display mt-2 text-[clamp(3.2rem,15vw,5.4rem)] font-black leading-[0.84] tracking-[-0.07em] text-white">
+            Your year,
+            <br />
+            <span
+              className="bg-clip-text text-transparent"
+              style={{ backgroundImage: `linear-gradient(105deg, ${slide.theme.accent}, #ffffff 48%, ${slide.theme.accentSoft})` }}
+            >
+              unwrapped.
+            </span>
+          </h1>
+        </Reveal>
+        <Reveal className="mt-4 max-w-[30ch]">
+          <p className="text-[12px] leading-relaxed text-white/60">
+            {sources} data sources. One private story. Everything stayed inside your browser.
+          </p>
+        </Reveal>
+        <div className="mt-6 grid grid-cols-2 gap-2">
+          <Reveal className="rounded-2xl border border-white/10 bg-black/20 p-3 backdrop-blur">
+            <p className="text-[8px] font-bold uppercase tracking-[0.18em] text-white/40">tracked events</p>
+            <p className="mt-1 text-2xl font-black text-white">
+              <CountUp value={analytics.overview.totalEvents} />
+            </p>
+          </Reveal>
+          <Reveal className="rounded-2xl border border-white/10 bg-black/20 p-3 backdrop-blur">
+            <p className="text-[8px] font-bold uppercase tracking-[0.18em] text-white/40">hours of life</p>
+            <p className="mt-1 text-2xl font-black text-white">
+              <CountUp value={analytics.overview.totalHours} decimals={1} />
+            </p>
+          </Reveal>
+        </div>
+        <Reveal className="mt-4 flex flex-wrap gap-1.5">
+          {analytics.sources.map((source) => (
+            <Pill key={source} accent={slide.theme.accent}>
+              {source}
+            </Pill>
+          ))}
+        </Reveal>
+      </div>
+      <Reveal className="shrink-0 border-t border-white/10 pt-3 text-[9px] font-semibold uppercase tracking-[0.17em] text-white/35">
+        No cloud · no account · no tracking
+      </Reveal>
+    </>
+  );
+}
+
+function OverviewSlide({ analytics, slide }: { analytics: Analytics; slide: StorySlide }) {
+  return (
+    <>
+      <Brand slide={slide} year={analytics.year} />
+      <SlideHeading kicker={slide.kicker} title="You left a trail." accent={slide.theme.accent} />
+      <div className="mt-5">
+        <BigMetric label="hours tracked" value={analytics.overview.totalHours} decimals={1} suffix="h" accent={slide.theme.accent} />
+      </div>
+      <div className="mt-4 grid grid-cols-3 gap-2">
+        <StatTile label="events" value={formatCompact(analytics.overview.totalEvents)} />
+        <StatTile label="active days" value={formatNumber(analytics.overview.activeDays)} />
+        <StatTile label="peak month" value={analytics.overview.mostActiveMonth.slice(0, 3)} detail={`${analytics.overview.mostActiveMonthCount} events`} />
+      </div>
+      <Reveal className="mt-5 rounded-2xl border border-white/10 bg-black/20 p-3">
+        <div className="mb-2 flex items-center justify-between">
+          <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-white/50">24h rhythm</span>
+          <span className="text-[9px] font-semibold text-white/35">midnight → midnight</span>
+        </div>
+        <CircadianChart values={analytics.overview.hourHeatmap} accent={slide.theme.accent} />
+      </Reveal>
+      <Reveal className="mt-4 rounded-2xl border border-white/10 bg-black/20 p-3">
+        <div className="mb-2 flex items-center justify-between">
+          <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-white/50">weekday energy</span>
+          <span className="text-[9px] font-semibold text-white/35">Mon → Sun</span>
+        </div>
+        <WeekBars values={analytics.overview.weekdayDistribution} accent={slide.theme.accent} />
+      </Reveal>
+    </>
+  );
+}
+
+function SpotifySlide({ analytics, slide }: { analytics: Analytics; slide: StorySlide }) {
+  const stats = analytics.spotify;
+  if (!stats) return null;
+  return (
+    <>
+      <Brand slide={slide} year={analytics.year} />
+      <SlideHeading kicker={slide.kicker} title={stats.persona} accent={slide.theme.accent} />
+      <div className="mt-4 flex items-end gap-4">
+        <BigMetric label="listening" value={stats.hours} decimals={1} suffix="h" accent={slide.theme.accent} />
+        <Reveal className="pb-1">
+          <p className="text-2xl font-black text-white">{formatNumber(stats.plays)}</p>
+          <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-white/40">plays</p>
+        </Reveal>
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        <StatTile label="longest streak" value={`${stats.longestStreak} days`} accent={slide.theme.accent} />
+        <StatTile label="peak hour" value={hourLabel(stats.peakHour)} accent={slide.theme.accent} />
+      </div>
+      <div className="mt-4 grid min-h-0 flex-1 grid-cols-2 gap-2">
+        <div>
+          <p className="mb-2 flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.16em] text-white/45">
+            <Music2 size={10} /> top artists
+          </p>
+          <RankList items={stats.topArtists} accent={slide.theme.accent} compact />
+        </div>
+        <div>
+          <p className="mb-2 flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.16em] text-white/45">
+            <Zap size={10} /> top tracks
+          </p>
+          <RankList items={stats.topTracks} accent={slide.theme.accent} compact />
+        </div>
+      </div>
+    </>
+  );
+}
+
+function YoutubeSlide({ analytics, slide }: { analytics: Analytics; slide: StorySlide }) {
+  const stats = analytics.youtube;
+  if (!stats) return null;
+  return (
+    <>
+      <Brand slide={slide} year={analytics.year} />
+      <SlideHeading kicker={slide.kicker} title="Your watch queue had a mind of its own." accent={slide.theme.accent} />
+      <div className="mt-5 flex items-end gap-4">
+        <BigMetric label="videos watched" value={stats.videos} accent={slide.theme.accent} />
+        <Reveal className="pb-1">
+          <p className="text-xl font-black text-white">{hourLabel(stats.peakBingeHour)}</p>
+          <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-white/40">peak binge hour</p>
+        </Reveal>
+      </div>
+      <div className="mt-5 flex min-h-0 flex-1 flex-col">
+        <p className="mb-2 flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.16em] text-white/45">
+          <Youtube size={11} /> top channels
+        </p>
+        <RankList items={stats.topChannels} accent={slide.theme.accent} />
+      </div>
+    </>
+  );
+}
+
+function AiSlide({ analytics, slide }: { analytics: Analytics; slide: StorySlide }) {
+  const stats = analytics.ai;
+  if (!stats) return null;
+  return (
+    <>
+      <Brand slide={slide} year={analytics.year} />
+      <SlideHeading kicker={slide.kicker} title={stats.persona} accent={slide.theme.accent} />
+      <div className="mt-4 flex items-end gap-5">
+        <BigMetric label="prompts" value={stats.prompts} accent={slide.theme.accent} />
+        <Reveal className="pb-1">
+          <p className="text-2xl font-black text-white">{formatCompact(stats.words)}</p>
+          <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-white/40">words exchanged</p>
+        </Reveal>
+      </div>
+      <div className="mt-4 grid grid-cols-3 gap-2">
+        <StatTile label="sessions" value={formatNumber(stats.sessions)} />
+        <StatTile label="ChatGPT" value={formatNumber(stats.chatgptSessions)} />
+        <StatTile label="Gemini" value={formatNumber(stats.geminiSessions)} />
+      </div>
+      <div className="mt-4 flex min-h-0 flex-1 flex-col">
+        <p className="mb-2 flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.16em] text-white/45">
+          <Brain size={11} /> top questions
+        </p>
+        <RankList items={stats.topTopics} accent={slide.theme.accent} compact />
+      </div>
+      <Reveal className="mt-3 flex items-center gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-[10px] text-white/60">
+        <Sparkles size={12} style={{ color: slide.theme.accent }} />
+        Peak thinking hour: <span className="font-bold text-white">{hourLabel(stats.peakHour)}</span>
+      </Reveal>
+    </>
+  );
+}
+
+function GithubSlide({ analytics, slide }: { analytics: Analytics; slide: StorySlide }) {
+  const stats = analytics.github;
+  if (!stats) return null;
+  return (
+    <>
+      <Brand slide={slide} year={analytics.year} />
+      <SlideHeading kicker={slide.kicker} title="You shipped, then shipped some more." accent={slide.theme.accent} />
+      <div className="mt-4 flex items-end gap-5">
+        <BigMetric label="commits" value={stats.commits} accent={slide.theme.accent} />
+        <Reveal className="pb-1">
+          <p className="text-2xl font-black text-white">{formatNumber(stats.pullRequests)}</p>
+          <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-white/40">pull requests</p>
+        </Reveal>
+      </div>
+      <div className="mt-4 grid grid-cols-1 gap-2">
+        <div className="grid grid-cols-3 gap-2">
+          <StatTile label="streak" value={`${stats.longestStreak}d`} accent={slide.theme.accent} />
+          <StatTile label="favorite hour" value={hourLabel(stats.favoriteHour)} />
+          <StatTile label="best day" value={stats.favoriteWeekday.slice(0, 3)} />
+        </div>
+      </div>
+      <div className="mt-4 flex min-h-0 flex-1 flex-col">
+        <p className="mb-2 flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.16em] text-white/45">
+          <GitBranch size={11} /> repositories
+        </p>
+        <RankList items={stats.topRepositories} accent={slide.theme.accent} />
+      </div>
+      <Reveal className="mt-3 flex items-center gap-2 text-[10px] text-white/45">
+        <ArrowUpRight size={12} style={{ color: slide.theme.accent }} /> {formatNumber(stats.events)} coding signals captured
+      </Reveal>
+    </>
+  );
+}
+
+function ScreentimeSlide({ analytics, slide }: { analytics: Analytics; slide: StorySlide }) {
+  const stats = analytics.screentime;
+  if (!stats) return null;
+  return (
+    <>
+      <Brand slide={slide} year={analytics.year} />
+      <SlideHeading kicker={slide.kicker} title="Your attention had a favourite shape." accent={slide.theme.accent} />
+      <div className="mt-4 flex items-end gap-4">
+        <BigMetric label="screen time" value={stats.hours} decimals={1} suffix="h" accent={slide.theme.accent} />
+        <Reveal className="pb-1">
+          <p className="text-xl font-black text-white">{hourLabel(stats.peakHour)}</p>
+          <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-white/40">peak hour</p>
+        </Reveal>
+      </div>
+      <div className="mt-4 rounded-2xl border border-white/10 bg-black/20 p-3">
+        <SplitBar
+          leftLabel={`Mac ${formatHours(stats.macHours)}h`}
+          leftValue={stats.macHours}
+          rightLabel={`iPhone ${formatHours(stats.iphoneHours)}h`}
+          rightValue={stats.iphoneHours}
+          leftColor={slide.theme.accent}
+          rightColor="#fb7185"
+        />
+      </div>
+      <div className="mt-4 flex min-h-0 flex-1 flex-col">
+        <p className="mb-2 flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.16em] text-white/45">
+          <Monitor size={11} /> top apps by hours
+        </p>
+        <RankList items={stats.topApps} accent={slide.theme.accent} />
+      </div>
+      <Reveal className="mt-3 text-[9px] font-semibold uppercase tracking-[0.14em] text-white/35">
+        {formatNumber(stats.sessions)} app sessions · {stats.macPercent}% desk · {stats.iphonePercent}% pocket
+      </Reveal>
+    </>
+  );
+}
+
+function FitnessSlide({ analytics, slide }: { analytics: Analytics; slide: StorySlide }) {
+  const stats = analytics.fitness;
+  if (!stats) return null;
+  return (
+    <>
+      <Brand slide={slide} year={analytics.year} />
+      <SlideHeading kicker={slide.kicker} title="Strong body, busy calendar." accent={slide.theme.accent} />
+      <div className="mt-4 flex items-end gap-4">
+        <BigMetric label="gym visits" value={stats.gymVisits} accent={slide.theme.accent} />
+        <Reveal className="pb-1">
+          <p className="text-2xl font-black text-white">{formatNumber(stats.workouts)}</p>
+          <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-white/40">workouts</p>
+        </Reveal>
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        <StatTile label="steps" value={formatCompact(stats.totalSteps)} detail="all those little walks" accent={slide.theme.accent} />
+        <StatTile label="avg sleep" value={`${formatHours(stats.averageSleepHours)}h`} detail={`${stats.sleepNights} nights tracked`} />
+        <StatTile label="favorite day" value={stats.favoriteTrainingWeekday.slice(0, 3)} />
+        <StatTile label="training hour" value={hourLabel(stats.favoriteTrainingHour)} />
+      </div>
+      <div className="mt-4 flex min-h-0 flex-1 flex-col">
+        <p className="mb-2 flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.16em] text-white/45">
+          <Dumbbell size={11} /> how you moved
+        </p>
+        <RankList items={stats.workoutTypes} accent={slide.theme.accent} compact />
+      </div>
+      <Reveal className="mt-3 flex items-center gap-2 text-[10px] text-white/45">
+        <MoonStar size={12} style={{ color: slide.theme.accent }} /> Sleep and training told the same story.
+      </Reveal>
+    </>
+  );
+}
+
+function GymCorrelationSlide({ analytics, slide }: { analytics: Analytics; slide: StorySlide }) {
+  const stats = analytics.correlations.gymVsRest;
+  if (!stats) return null;
+  const spotifyDelta = stats.deltaSpotifyMinutes;
+  return (
+    <>
+      <Brand slide={slide} year={analytics.year} />
+      <SlideHeading kicker={slide.kicker} title="Training days change the soundtrack." accent={slide.theme.accent} />
+      <div className="mt-5 grid grid-cols-2 gap-2">
+        <StatTile label="spotify · gym" value={`${formatNumber(stats.spotifyMinutesGym)} min`} detail="average per workout day" accent={slide.theme.accent} />
+        <StatTile label="spotify · rest" value={`${formatNumber(stats.spotifyMinutesRest)} min`} detail="average per rest day" />
+        <StatTile label="screen · gym" value={`${formatNumber(stats.screenMinutesGym)} min`} detail="average per workout day" />
+        <StatTile label="screen · rest" value={`${formatNumber(stats.screenMinutesRest)} min`} detail="average per rest day" />
+      </div>
+      <Reveal className="mt-4 rounded-2xl border border-white/10 bg-black/20 p-4">
+        <div className="flex items-baseline gap-2">
+          <span className="text-4xl font-black" style={{ color: slide.theme.accent }}>
+            {spotifyDelta >= 0 ? '+' : ''}
+            {formatNumber(spotifyDelta)}
+          </span>
+          <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/45">min Spotify</span>
+        </div>
+        <div className="mt-2 flex items-baseline gap-2">
+          <span className="text-2xl font-black text-white">
+            {stats.deltaScreenMinutes >= 0 ? '+' : ''}
+            {formatNumber(stats.deltaScreenMinutes)}
+          </span>
+          <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/45">min screens</span>
+        </div>
+      </Reveal>
+      <Reveal className="mt-4 rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+        <p className="text-[12px] leading-relaxed text-white/70">{stats.insight}</p>
+      </Reveal>
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        <StatTile label="workout days" value={formatNumber(stats.workoutDays)} />
+        <StatTile label="rest days" value={formatNumber(stats.restDays)} />
+      </div>
+    </>
+  );
+}
+
+function SleepCorrelationSlide({ analytics, slide }: { analytics: Analytics; slide: StorySlide }) {
+  const stats = analytics.correlations.lateNightSleep;
+  if (!stats) return null;
+  const less = stats.deltaMinutes < 0;
+  return (
+    <>
+      <Brand slide={slide} year={analytics.year} />
+      <SlideHeading kicker={slide.kicker} title="The late-night tax is real." accent={slide.theme.accent} />
+      <div className="mt-6 grid grid-cols-2 gap-2">
+        <StatTile label="after big nights" value={`${formatHours(stats.averageSleepHoursHigh)}h`} detail={`${stats.highIntensityNights} intense nights`} accent={slide.theme.accent} />
+        <StatTile label="after calm nights" value={`${formatHours(stats.averageSleepHoursCalm)}h`} detail={`${stats.calmNights} quiet nights`} />
+      </div>
+      <Reveal className="mt-4 rounded-3xl border border-white/10 bg-black/20 p-5">
+        <div className="flex items-baseline gap-2">
+          <span className="text-[clamp(2.6rem,12vw,4rem)] font-black leading-none" style={{ color: slide.theme.accent }}>
+            {less ? '−' : '+'}
+            {formatNumber(Math.abs(stats.deltaMinutes))}
+          </span>
+          <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/50">minutes of sleep</span>
+        </div>
+        <p className="mt-3 text-[12px] leading-relaxed text-white/70">{stats.insight}</p>
+      </Reveal>
+      <Reveal className="mt-4 flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-3 text-[10px] leading-relaxed text-white/50">
+        <MoonStar size={14} style={{ color: slide.theme.accent }} />
+        Late-night signals: GitHub, ChatGPT, Gemini and screen time between 11pm and 5am.
+      </Reveal>
+    </>
+  );
+}
+
+function BuilderConsumerSlide({ analytics, slide }: { analytics: Analytics; slide: StorySlide }) {
+  const stats = analytics.correlations.builderConsumer;
+  if (!stats) return null;
+  return (
+    <>
+      <Brand slide={slide} year={analytics.year} />
+      <SlideHeading kicker={slide.kicker} title={stats.label} accent={slide.theme.accent} />
+      <div className="mt-6 grid grid-cols-2 gap-3">
+        <Reveal className="rounded-3xl border border-white/10 bg-black/20 p-4">
+          <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-white/45">builder</p>
+          <p className="mt-1 text-4xl font-black" style={{ color: slide.theme.accent }}>
+            {stats.builderShare}%
+          </p>
+          <p className="mt-1 text-[10px] text-white/45">{formatNumber(stats.commits)} commits · {formatNumber(stats.aiSessions)} AI sessions</p>
+        </Reveal>
+        <Reveal className="rounded-3xl border border-white/10 bg-black/20 p-4">
+          <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-white/45">consumer</p>
+          <p className="mt-1 text-4xl font-black text-white">{stats.consumerShare}%</p>
+          <p className="mt-1 text-[10px] text-white/45">{formatNumber(stats.youtubeVideos)} videos · {formatNumber(stats.socialHours)}h social</p>
+        </Reveal>
+      </div>
+      <Reveal className="mt-4">
+        <div className="flex h-4 overflow-hidden rounded-full bg-white/10">
+          <motion.div
+            initial={{ width: 0 }}
+            animate={{ width: `${stats.builderShare}%` }}
+            transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
+            style={{ backgroundColor: slide.theme.accent }}
+          />
+          <motion.div
+            initial={{ width: 0 }}
+            animate={{ width: `${stats.consumerShare}%` }}
+            transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
+            style={{ backgroundColor: '#fb7185' }}
+          />
+        </div>
+      </Reveal>
+      <Reveal className="mt-5 rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+        <p className="text-[12px] leading-relaxed text-white/70">{stats.insight}</p>
+      </Reveal>
+      <Reveal className="mt-4 flex items-center gap-2 text-[10px] text-white/40">
+        <Zap size={12} style={{ color: slide.theme.accent }} /> Creation vs. consumption, measured from real actions.
+      </Reveal>
+    </>
+  );
+}
+
+function BentoSlide({ analytics, slide }: { analytics: Analytics; slide: StorySlide }) {
+  const { overview } = analytics;
+  const tiles: Array<{ label: string; value: string; detail?: string; accent?: string }> = [
+    { label: 'hours tracked', value: formatHours(overview.totalHours), detail: 'across every source', accent: slide.theme.accent },
+    { label: 'events', value: formatCompact(overview.totalEvents), detail: `${overview.activeDays} active days` },
+  ];
+  if (analytics.spotify) tiles.push({ label: 'listening', value: `${formatHours(analytics.spotify.hours)}h`, detail: analytics.spotify.topArtists[0]?.label });
+  if (analytics.youtube) tiles.push({ label: 'videos', value: formatNumber(analytics.youtube.videos), detail: analytics.youtube.topChannels[0]?.label });
+  if (analytics.ai) tiles.push({ label: 'AI prompts', value: formatCompact(analytics.ai.prompts), detail: analytics.ai.persona });
+  if (analytics.github) tiles.push({ label: 'commits', value: formatNumber(analytics.github.commits), detail: `${analytics.github.longestStreak}-day streak` });
+  if (analytics.screentime) tiles.push({ label: 'screen time', value: `${formatHours(analytics.screentime.hours)}h`, detail: `${analytics.screentime.macPercent}% Mac` });
+  if (analytics.fitness) tiles.push({ label: 'gym visits', value: formatNumber(analytics.fitness.gymVisits), detail: `${formatCompact(analytics.fitness.totalSteps)} steps` });
+  if (analytics.correlations.builderConsumer) tiles.push({ label: 'builder energy', value: `${analytics.correlations.builderConsumer.builderShare}%`, detail: analytics.correlations.builderConsumer.label });
+
+  return (
+    <>
+      <Brand slide={slide} year={analytics.year} />
+      <SlideHeading kicker={slide.kicker} title="Your year, in one card." accent={slide.theme.accent} />
+      <Reveal className="mt-4 flex items-center justify-between">
+        <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/45">{overview.mostActiveMonth} was your loudest month</span>
+        <span className="rounded-full px-2 py-1 text-[9px] font-black uppercase tracking-[0.14em]" style={{ backgroundColor: `${slide.theme.accent}20`, color: slide.theme.accent }}>
+          {analytics.year}
+        </span>
+      </Reveal>
+      <div className="mt-3 grid min-h-0 flex-1 grid-cols-2 gap-2">
+        {tiles.slice(0, 8).map((tile) => (
+          <Reveal key={tile.label} className="flex min-h-0 flex-col justify-between rounded-2xl border border-white/10 bg-white/[0.06] p-3">
+            <p className="text-[8px] font-bold uppercase tracking-[0.16em] text-white/40">{tile.label}</p>
+            <p className="mt-1 text-xl font-black leading-none" style={tile.accent ? { color: tile.accent } : undefined}>
+              {tile.value}
+            </p>
+            {tile.detail ? <p className="mt-1 truncate text-[9px] text-white/40">{tile.detail}</p> : null}
+          </Reveal>
+        ))}
+      </div>
+      <Reveal className="mt-3 flex shrink-0 items-center justify-between border-t border-white/10 pt-3">
+        <div>
+          <p className="text-[10px] font-black uppercase tracking-[0.18em] text-white/75">local-wrapped</p>
+          <p className="mt-0.5 text-[8px] text-white/35">100% local · 0 bytes uploaded</p>
+        </div>
+        <Pill accent={slide.theme.accent}>
+          <ShieldCheck size={9} /> private by design
+        </Pill>
+      </Reveal>
+    </>
+  );
+}
+
+function renderSlide(slide: StorySlide, analytics: Analytics) {
+  switch (slide.kind) {
+    case 'intro':
+      return <IntroSlide analytics={analytics} slide={slide} />;
+    case 'overview':
+      return <OverviewSlide analytics={analytics} slide={slide} />;
+    case 'spotify':
+      return <SpotifySlide analytics={analytics} slide={slide} />;
+    case 'youtube':
+      return <YoutubeSlide analytics={analytics} slide={slide} />;
+    case 'ai':
+      return <AiSlide analytics={analytics} slide={slide} />;
+    case 'github':
+      return <GithubSlide analytics={analytics} slide={slide} />;
+    case 'screentime':
+      return <ScreentimeSlide analytics={analytics} slide={slide} />;
+    case 'fitness':
+      return <FitnessSlide analytics={analytics} slide={slide} />;
+    case 'gymCorrelation':
+      return <GymCorrelationSlide analytics={analytics} slide={slide} />;
+    case 'sleepCorrelation':
+      return <SleepCorrelationSlide analytics={analytics} slide={slide} />;
+    case 'builderConsumer':
+      return <BuilderConsumerSlide analytics={analytics} slide={slide} />;
+    case 'bento':
+      return <BentoSlide analytics={analytics} slide={slide} />;
+  }
+}
+
+export function SlideContent({ slide, analytics }: { slide: StorySlide; analytics: Analytics }) {
+  return (
+    <motion.div
+      variants={staggerContainer}
+      initial="hidden"
+      animate="show"
+      className="flex h-full min-h-0 flex-col px-5 pb-14 pt-4 sm:px-6 sm:pb-16 sm:pt-5"
+    >
+      {renderSlide(slide, analytics)}
+    </motion.div>
+  );
+}

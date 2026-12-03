@@ -50,7 +50,7 @@ function modeForHeaders(headers: string[]): ZeppMode {
 }
 
 export function detectZepp(input: ParserInput): boolean {
-  if (/amazfit|zepp|mi.?fit|sport|sleep|activity/.test(input.filename.toLowerCase())) return true;
+  if (/amazfit|zepp|mi.?fit/.test(input.filename.toLowerCase())) return true;
   return parseCsv(input.content).some((row) => modeForHeaders(headersOf(row)) !== null);
 }
 
