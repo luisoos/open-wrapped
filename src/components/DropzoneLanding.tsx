@@ -1,36 +1,39 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
-  ArrowRight,
-  BarChart3,
+  ArrowUpRight,
   Brain,
+  Check,
   CheckCircle2,
+  ChevronLeft,
   ChevronRight,
-  Code2,
-  Cpu,
-  Database,
+  Copy,
   Dumbbell,
   FileArchive,
   FileJson,
   FileText,
+  Gem,
   Github,
   Loader2,
   LockKeyhole,
   Monitor,
   Moon,
   Music2,
-  Share2,
   ShieldCheck,
-  Sparkles,
-  UploadCloud,
-  Wand2,
+  Upload,
   X,
   Youtube,
 } from 'lucide-react';
+import { computeAnalytics } from '../analytics/engine';
+import type { Analytics } from '../analytics/engine';
 import { demoEvents } from '../data/demoDataset';
-import { formatCompact, formatNumber } from '../lib/format';
-import type { ParseFileResult, UnifiedEvent } from '../types/events';
+import { formatCompact, formatHours, formatNumber } from '../lib/format';
+import { THEMES } from '../lib/story';
+import type { StoryTheme } from '../lib/story';
+import type { ParseFileResult, SourceType, UnifiedEvent } from '../types/events';
 import type { ParseProgress, WorkerFile, WorkerRequest, WorkerResponse } from '../workers/messages';
+import { BrandMark } from './story-ui';
 
 interface DropzoneLandingProps {
   onComplete: (events: UnifiedEvent[], results: ParseFileResult[]) => void;
@@ -46,87 +49,562 @@ interface FileStatus {
   events?: number;
 }
 
-const SOURCES = [
-  { name: 'Spotify', icon: Music2, color: '#4ade80' },
-  { name: 'YouTube', icon: Youtube, color: '#fb7185' },
-  { name: 'ChatGPT', icon: Brain, color: '#c084fc' },
-  { name: 'Gemini', icon: Sparkles, color: '#67e8f9' },
-  { name: 'Screen Time', icon: Monitor, color: '#fbbf24' },
-  { name: 'Zepp', icon: Moon, color: '#a5b4fc' },
-  { name: 'FitX', icon: Dumbbell, color: '#a3e635' },
-  { name: 'GitHub', icon: Github, color: '#7dd3fc' },
+const EASE = [0.22, 1, 0.36, 1] as const;
+
+const SOURCE_LABEL: Record<SourceType, string> = {
+  spotify: 'Spotify',
+  youtube: 'YouTube',
+  chatgpt: 'ChatGPT',
+  gemini: 'Gemini',
+  screentime: 'Screen Time',
+  zepp: 'Amazfit',
+  fitx: 'FitX',
+  github: 'GitHub',
+};
+
+const SOURCES: Array<{ id: SourceType; icon: typeof Music2; color: string }> = [
+  { id: 'spotify', icon: Music2, color: '#4ADE80' },
+  { id: 'youtube', icon: Youtube, color: '#FB7185' },
+  { id: 'chatgpt', icon: Brain, color: '#C084FC' },
+  { id: 'gemini', icon: Gem, color: '#67E8F9' },
+  { id: 'screentime', icon: Monitor, color: '#FBBF24' },
+  { id: 'zepp', icon: Moon, color: '#A5B4FC' },
+  { id: 'fitx', icon: Dumbbell, color: '#A3E635' },
+  { id: 'github', icon: Github, color: '#7DD3FC' },
 ];
 
 const GUIDE = [
   {
+    id: 'spotify',
     source: 'Spotify',
     icon: Music2,
-    color: '#4ade80',
+    color: '#4ADE80',
+    format: 'JSON / ZIP',
     path: 'Account → Privacy → Download your data',
-    note: 'Select “Extended streaming history”. The ZIP contains Streaming_History_Audio JSON files.',
+    note: 'Select “Extended streaming history”. Upload the Streaming_History_Audio JSON files or the complete ZIP.',
   },
   {
+    id: 'youtube',
     source: 'YouTube',
     icon: Youtube,
-    color: '#fb7185',
+    color: '#FB7185',
+    format: 'JSON / ZIP',
     path: 'takeout.google.com → YouTube and YouTube Music',
-    note: 'Choose history, JSON format. Upload the watch-history.json (or the whole Takeout ZIP).',
+    note: 'Choose history in JSON format. Upload watch-history.json or the whole Takeout archive.',
   },
   {
+    id: 'chatgpt',
     source: 'ChatGPT',
     icon: Brain,
-    color: '#c084fc',
+    color: '#C084FC',
+    format: 'JSON / ZIP',
     path: 'Settings → Data controls → Export data',
-    note: 'Open the email, download the ZIP, and pick conversations.json.',
+    note: 'Open the export email, download the ZIP and upload conversations.json. Nothing is sent to OpenAI.',
   },
   {
+    id: 'gemini',
     source: 'Gemini',
-    icon: Sparkles,
-    color: '#67e8f9',
+    icon: Gem,
+    color: '#67E8F9',
+    format: 'JSON',
     path: 'takeout.google.com → My Activity → Gemini Apps',
-    note: 'Export JSON. MyActivity.json or “Meine Aktivitäten.json” works.',
+    note: 'Export My Activity as JSON. MyActivity.json and “Meine Aktivitäten.json” are both detected.',
   },
   {
+    id: 'screentime',
     source: 'Screen Time',
     icon: Monitor,
-    color: '#fbbf24',
+    color: '#FBBF24',
+    format: 'CSV',
     path: 'macOS / iOS knowledgeC.db → CSV',
-    note: 'Required columns: start_time, end_time, duration_sec, app_bundle_id, device_id. PDF/CSV tools can export it.',
+    note: 'Required columns: start_time, end_time, duration_sec, app_bundle_id, device_id. Mac and iPhone rows are split automatically.',
   },
   {
-    source: 'Zepp / Amazfit',
+    id: 'zepp',
+    source: 'Amazfit / Zepp',
     icon: Moon,
-    color: '#a5b4fc',
+    color: '#A5B4FC',
+    format: 'CSV',
     path: 'Profile → Settings → Privacy → Download personal data',
-    note: 'Upload the SPORT, SLEEP and ACTIVITY CSV files (alone or zipped).',
+    note: 'Upload the SPORT, SLEEP and ACTIVITY CSV files individually or bundle them in one ZIP.',
   },
   {
+    id: 'fitx',
     source: 'FitX',
     icon: Dumbbell,
-    color: '#a3e635',
+    color: '#A3E635',
+    format: 'CSV / TXT / PDF',
     path: 'FitX self-service → check-in history',
-    note: 'CSV, TXT or PDF check-in exports are parsed. Duration defaults to one hour when only a check-in is recorded.',
+    note: 'Check-in exports are parsed directly. When only a check-in time exists, duration defaults to one hour.',
   },
   {
+    id: 'github',
     source: 'GitHub',
     icon: Github,
-    color: '#7dd3fc',
+    color: '#7DD3FC',
+    format: 'JSON',
     path: 'Settings → Account → Export account data',
     note: 'Upload repositories, pull requests, issues, issue events and comment JSON files — or a REST events JSON.',
   },
+] as const;
+
+const PREVIEW_TABS: Array<{
+  id: 'overview' | 'screentime' | 'insight' | 'bento';
+  label: string;
+  theme: StoryTheme;
+}> = [
+  { id: 'overview', label: 'Overview', theme: THEMES.overview },
+  { id: 'screentime', label: 'Screen Time', theme: THEMES.screentime },
+  { id: 'insight', label: 'Cross-Domain', theme: THEMES.sleepCorrelation },
+  { id: 'bento', label: 'Year Bento', theme: THEMES.bento },
 ];
 
 function statusIcon(status: FileState) {
-  if (status === 'done') return <CheckCircle2 size={13} className="text-emerald-300" />;
-  if (status === 'error') return <AlertCircle size={13} className="text-rose-300" />;
-  if (status === 'parsing') return <Loader2 size={13} className="animate-spin text-cyan-300" />;
-  return <FileText size={13} className="text-white/40" />;
+  if (status === 'done') return <CheckCircle2 size={12} className="text-emerald-400" />;
+  if (status === 'error') return <AlertCircle size={12} className="text-rose-400" />;
+  if (status === 'parsing') return <Loader2 size={12} className="animate-spin text-cyan-300" />;
+  return <FileText size={12} className="text-white/25" />;
 }
 
 function fileIcon(name: string) {
   if (/\.(zip|gz|tgz)$/i.test(name)) return FileArchive;
   if (/\.json$/i.test(name)) return FileJson;
   return FileText;
+}
+
+function PreviewTile({
+  label,
+  value,
+  detail,
+  accent,
+}: {
+  label: string;
+  value: string;
+  detail?: string;
+  accent?: string;
+}) {
+  return (
+    <div className="flex min-h-[3.4rem] flex-col justify-between rounded-xl border border-white/10 bg-black/20 px-2.5 py-2">
+      <p className="text-[7px] font-semibold uppercase tracking-[0.16em] text-white/35">{label}</p>
+      <p className="mt-1 text-lg font-black leading-none tabular-nums" style={accent ? { color: accent } : undefined}>
+        {value}
+      </p>
+      {detail ? <p className="mt-1 truncate text-[8px] text-white/35">{detail}</p> : null}
+    </div>
+  );
+}
+
+function OverviewPreview({ analytics, theme }: { analytics: Analytics; theme: StoryTheme }) {
+  const { overview } = analytics;
+  const max = Math.max(...overview.hourHeatmap, 1);
+  return (
+    <div>
+      <p className="text-[8px] font-semibold uppercase tracking-[0.2em]" style={{ color: theme.accent }}>
+        The shape of your year
+      </p>
+      <div className="mt-2.5 flex items-baseline gap-2">
+        <span className="font-display text-[2.55rem] font-black leading-none tracking-[-0.055em] text-white">
+          {formatHours(overview.totalHours)}
+        </span>
+        <span className="text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">hours tracked</span>
+      </div>
+      <div className="mt-3.5 grid grid-cols-2 gap-1.5">
+        <PreviewTile label="events" value={formatCompact(overview.totalEvents)} />
+        <PreviewTile label="active days" value={formatNumber(overview.activeDays)} />
+      </div>
+      <div className="mt-2.5 rounded-xl border border-white/10 bg-black/20 p-2.5">
+        <div className="flex items-center justify-between text-[7px] font-semibold uppercase tracking-[0.14em] text-white/35">
+          <span>24h rhythm</span>
+          <span>{overview.mostActiveMonth}</span>
+        </div>
+        <div className="mt-2 flex h-14 items-end gap-[2px]">
+          {overview.hourHeatmap.map((value, hour) => (
+            <motion.div
+              key={hour}
+              initial={{ height: 0 }}
+              animate={{ height: `${Math.max(4, (value / max) * 100)}%` }}
+              transition={{ duration: 0.45, delay: hour * 0.012, ease: EASE }}
+              className="flex-1 rounded-t-[2px]"
+              style={{
+                backgroundColor: theme.accent,
+                opacity: value === 0 ? 0.16 : 0.45 + (value / max) * 0.55,
+              }}
+            />
+          ))}
+        </div>
+      </div>
+      <div className="mt-2.5 flex flex-wrap gap-1">
+        {analytics.sources.map((source) => (
+          <span
+            key={source}
+            className="rounded-full border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[7px] font-semibold uppercase tracking-[0.1em] text-white/45"
+          >
+            {SOURCE_LABEL[source]}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ScreentimePreview({ analytics, theme }: { analytics: Analytics; theme: StoryTheme }) {
+  const stats = analytics.screentime;
+  if (!stats) {
+    return <p className="text-[12px] leading-relaxed text-white/45">Add a Screen Time export to see this card.</p>;
+  }
+  const top = Math.max(...stats.topApps.map((app) => app.value), 1);
+  return (
+    <div>
+      <p className="text-[8px] font-semibold uppercase tracking-[0.2em]" style={{ color: theme.accent }}>
+        Your attention
+      </p>
+      <div className="mt-2.5 flex items-baseline gap-1.5">
+        <span className="font-display text-[2.55rem] font-black leading-none tracking-[-0.055em] text-white">
+          {formatHours(stats.hours)}
+        </span>
+        <span className="text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">hours on screen</span>
+      </div>
+      <div className="mt-3.5 rounded-xl border border-white/10 bg-black/20 p-2.5">
+        <div className="flex items-center justify-between text-[8px] font-semibold uppercase tracking-[0.12em]">
+          <span style={{ color: theme.accent }}>Mac {stats.macPercent}%</span>
+          <span className="text-rose-300">iPhone {stats.iphonePercent}%</span>
+        </div>
+        <div className="mt-2 flex h-2 overflow-hidden rounded-full bg-white/10">
+          <motion.div
+            initial={{ width: 0 }}
+            animate={{ width: `${stats.macPercent}%` }}
+            transition={{ duration: 0.6, ease: EASE }}
+            style={{ backgroundColor: theme.accent }}
+          />
+          <motion.div
+            initial={{ width: 0 }}
+            animate={{ width: `${stats.iphonePercent}%` }}
+            transition={{ duration: 0.6, ease: EASE }}
+            className="bg-rose-400"
+          />
+        </div>
+      </div>
+      <div className="mt-3.5">
+        <p className="text-[7px] font-semibold uppercase tracking-[0.16em] text-white/35">Top apps by hours</p>
+        <div className="mt-2 space-y-1.5">
+          {stats.topApps.slice(0, 3).map((app, index) => (
+            <div key={app.label} className="flex items-center gap-2">
+              <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] bg-white/[0.07] text-[7px] font-black tabular-nums text-white/45">
+                {index + 1}
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className="truncate text-[10px] font-semibold text-white/80">{app.label}</p>
+                  <span className="shrink-0 text-[8px] tabular-nums text-white/35">{formatHours(app.value)}h</span>
+                </div>
+                <div className="mt-1 h-0.5 overflow-hidden rounded-full bg-white/10">
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${(app.value / top) * 100}%` }}
+                    transition={{ duration: 0.5, delay: 0.08 + index * 0.05, ease: EASE }}
+                    className="h-full rounded-full"
+                    style={{ backgroundColor: theme.accent }}
+                  />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function InsightPreview({ analytics, theme }: { analytics: Analytics; theme: StoryTheme }) {
+  const sleep = analytics.correlations.lateNightSleep;
+  if (sleep) {
+    return (
+      <div>
+        <p className="text-[8px] font-semibold uppercase tracking-[0.2em]" style={{ color: theme.accent }}>
+          Late-night tax
+        </p>
+        <p className="mt-2.5 text-[12px] font-semibold leading-[1.45] text-white/80">
+          Nights that ran past 11pm changed how long you slept.
+        </p>
+        <div className="mt-3.5 grid grid-cols-2 gap-1.5">
+          <PreviewTile label="after big nights" value={`${formatHours(sleep.averageSleepHoursHigh)}h`} detail={`${sleep.highIntensityNights} nights`} accent={theme.accent} />
+          <PreviewTile label="after calm nights" value={`${formatHours(sleep.averageSleepHoursCalm)}h`} detail={`${sleep.calmNights} nights`} />
+        </div>
+        <div className="mt-2.5 rounded-xl border border-white/10 bg-black/20 p-3">
+          <div className="flex items-baseline gap-2">
+            <span className="text-3xl font-black leading-none tabular-nums" style={{ color: theme.accent }}>
+              {sleep.deltaMinutes < 0 ? '−' : '+'}
+              {formatNumber(Math.abs(sleep.deltaMinutes))}
+            </span>
+            <span className="text-[8px] font-semibold uppercase tracking-[0.14em] text-white/40">min of sleep</span>
+          </div>
+          <p className="mt-2 text-[9px] leading-[1.55] text-white/40">{sleep.insight}</p>
+        </div>
+        <p className="mt-2.5 text-[7px] font-semibold uppercase tracking-[0.14em] text-white/25">
+          GitHub · AI · Screen Time · Zepp
+        </p>
+      </div>
+    );
+  }
+
+  const gym = analytics.correlations.gymVsRest;
+  if (gym) {
+    return (
+      <div>
+        <p className="text-[8px] font-semibold uppercase tracking-[0.2em]" style={{ color: theme.accent }}>
+          Training days
+        </p>
+        <p className="mt-2.5 text-[12px] font-semibold leading-[1.45] text-white/80">
+          Your soundtrack and your screen time shift on workout days.
+        </p>
+        <div className="mt-3.5 grid grid-cols-2 gap-1.5">
+          <PreviewTile label="spotify · gym" value={`${formatNumber(gym.spotifyMinutesGym)} min`} detail="per workout day" accent={theme.accent} />
+          <PreviewTile label="spotify · rest" value={`${formatNumber(gym.spotifyMinutesRest)} min`} detail="per rest day" />
+        </div>
+        <div className="mt-2.5 rounded-xl border border-white/10 bg-black/20 p-3">
+          <div className="flex items-baseline gap-2">
+            <span className="text-3xl font-black leading-none tabular-nums" style={{ color: theme.accent }}>
+              {gym.deltaSpotifyMinutes >= 0 ? '+' : ''}
+              {formatNumber(gym.deltaSpotifyMinutes)}
+            </span>
+            <span className="text-[8px] font-semibold uppercase tracking-[0.14em] text-white/40">min Spotify</span>
+          </div>
+          <p className="mt-2 text-[9px] leading-[1.55] text-white/40">{gym.insight}</p>
+        </div>
+        <p className="mt-2.5 text-[7px] font-semibold uppercase tracking-[0.14em] text-white/25">
+          FitX · Zepp · Spotify · Screen Time
+        </p>
+      </div>
+    );
+  }
+
+  const builder = analytics.correlations.builderConsumer;
+  if (builder) {
+    return (
+      <div>
+        <p className="text-[8px] font-semibold uppercase tracking-[0.2em]" style={{ color: theme.accent }}>
+          Builder vs. consumer
+        </p>
+        <p className="mt-2.5 text-[12px] font-semibold leading-[1.45] text-white/80">{builder.label}</p>
+        <div className="mt-3.5 grid grid-cols-2 gap-1.5">
+          <PreviewTile label="builder" value={`${builder.builderShare}%`} detail={`${formatNumber(builder.commits)} commits`} accent={theme.accent} />
+          <PreviewTile label="consumer" value={`${builder.consumerShare}%`} detail={`${formatNumber(builder.youtubeVideos)} videos`} />
+        </div>
+        <div className="mt-2.5 rounded-xl border border-white/10 bg-black/20 p-3">
+          <p className="text-[9px] leading-[1.55] text-white/40">{builder.insight}</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <p className="text-[8px] font-semibold uppercase tracking-[0.2em]" style={{ color: theme.accent }}>
+        Cross-domain
+      </p>
+      <p className="mt-3 text-[12px] leading-[1.55] text-white/55">
+        Load at least two compatible sources to surface correlations between training, sleep, screens, music and code.
+      </p>
+    </div>
+  );
+}
+
+function BentoPreview({ analytics, theme }: { analytics: Analytics; theme: StoryTheme }) {
+  const { overview } = analytics;
+  const tiles = [
+    { label: 'hours', value: formatHours(overview.totalHours), detail: `${overview.activeDays} active days` },
+    { label: 'screen time', value: analytics.screentime ? `${formatHours(analytics.screentime.hours)}h` : '—', detail: analytics.screentime ? `${analytics.screentime.macPercent}% Mac` : 'not loaded' },
+    { label: 'listening', value: analytics.spotify ? `${formatHours(analytics.spotify.hours)}h` : '—', detail: analytics.spotify?.topArtists[0]?.label ?? 'not loaded' },
+    { label: 'AI prompts', value: analytics.ai ? formatCompact(analytics.ai.prompts) : '—', detail: analytics.ai?.persona ?? 'not loaded' },
+    {
+      label: 'commits',
+      value: analytics.github ? formatNumber(analytics.github.commits || analytics.github.totalContributions) : '—',
+      detail: analytics.github ? `${analytics.github.longestStreak}-day streak` : 'not loaded',
+    },
+    { label: 'gym visits', value: analytics.fitness ? formatNumber(analytics.fitness.gymVisits) : '—', detail: analytics.fitness ? `${formatCompact(analytics.fitness.totalSteps)} steps` : 'not loaded' },
+  ];
+  return (
+    <div>
+      <p className="text-[8px] font-semibold uppercase tracking-[0.2em]" style={{ color: theme.accent }}>
+        Your year in one card
+      </p>
+      <div className="mt-3 flex items-center justify-between">
+        <span className="text-[8px] font-semibold uppercase tracking-[0.14em] text-white/40">
+          {overview.mostActiveMonth} led the way
+        </span>
+        <span className="rounded-full px-1.5 py-0.5 text-[8px] font-black tabular-nums" style={{ backgroundColor: `${theme.accent}1f`, color: theme.accent }}>
+          {analytics.year}
+        </span>
+      </div>
+      <div className="mt-2.5 grid grid-cols-2 gap-1.5">
+        {tiles.map((tile) => (
+          <PreviewTile key={tile.label} label={tile.label} value={tile.value} detail={tile.detail} accent={tile.label === 'hours' ? theme.accent : undefined} />
+        ))}
+      </div>
+      <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2.5">
+        <div className="flex items-center gap-1.5 text-[7px] font-semibold uppercase tracking-[0.14em] text-white/30">
+          <LockKeyhole size={9} /> 100% local
+        </div>
+        <span className="text-[7px] font-semibold uppercase tracking-[0.14em] text-white/30">0 bytes uploaded</span>
+      </div>
+    </div>
+  );
+}
+
+function MiniWrappedPreview({ analytics, onLaunch }: { analytics: Analytics; onLaunch: () => void }) {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [direction, setDirection] = useState(1);
+  const tab = PREVIEW_TABS[activeIndex];
+  const theme = tab.theme;
+
+  const selectTab = (index: number) => {
+    setDirection(index >= activeIndex ? 1 : -1);
+    setActiveIndex(index);
+  };
+
+  const stepTab = (delta: number) => {
+    setDirection(delta);
+    setActiveIndex((current) => (current + delta + PREVIEW_TABS.length) % PREVIEW_TABS.length);
+  };
+
+  return (
+    <div className="min-w-0">
+      <div className="relative mx-auto w-full max-w-[22rem]">
+        <div className="overflow-hidden rounded-[1.7rem] border border-white/[0.08] bg-[#0E0E11] p-1.5 shadow-[0_28px_90px_-36px_rgba(0,0,0,0.95)]">
+          <div className="relative aspect-[9/16] overflow-hidden rounded-[1.3rem]" style={{ background: theme.background }}>
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 opacity-[0.055]"
+              style={{
+                backgroundImage:
+                  'linear-gradient(rgba(255,255,255,.7) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.7) 1px, transparent 1px)',
+                backgroundSize: '34px 34px',
+              }}
+            />
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -right-16 top-10 h-36 w-36 rounded-full blur-[58px]"
+              style={{ backgroundColor: theme.glowA }}
+            />
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -left-16 bottom-12 h-36 w-36 rounded-full blur-[58px]"
+              style={{ backgroundColor: theme.glowB }}
+            />
+
+            <div className="relative flex h-full flex-col p-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5 text-[8px] font-semibold uppercase tracking-[0.2em] text-white/60">
+                  <BrandMark size={12} accent={theme.accent} />
+                  local-wrapped
+                </div>
+                <span className="font-mono text-[8px] tabular-nums text-white/40">{analytics.year}</span>
+              </div>
+
+              <div className="mt-3 flex gap-1">
+                {PREVIEW_TABS.map((item, index) => (
+                  <span key={item.id} className="h-0.5 flex-1 overflow-hidden rounded-full bg-white/15">
+                    <span
+                      className="block h-full rounded-full transition-[width] duration-500"
+                      style={{
+                        width: index < activeIndex ? '100%' : index === activeIndex ? '100%' : '0%',
+                        backgroundColor: theme.accent,
+                        opacity: index <= activeIndex ? 1 : 0,
+                      }}
+                    />
+                  </span>
+                ))}
+              </div>
+
+              <div className="relative mt-4 min-h-0 flex-1">
+                <AnimatePresence initial={false} mode="wait" custom={direction}>
+                  <motion.div
+                    key={tab.id}
+                    custom={direction}
+                    initial={{ opacity: 0, x: direction * 14 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: direction * -14 }}
+                    transition={{ duration: 0.3, ease: EASE }}
+                    className="h-full"
+                  >
+                    {tab.id === 'overview' ? <OverviewPreview analytics={analytics} theme={theme} /> : null}
+                    {tab.id === 'screentime' ? <ScreentimePreview analytics={analytics} theme={theme} /> : null}
+                    {tab.id === 'insight' ? <InsightPreview analytics={analytics} theme={theme} /> : null}
+                    {tab.id === 'bento' ? <BentoPreview analytics={analytics} theme={theme} /> : null}
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2 text-[7px] font-semibold uppercase tracking-[0.14em] text-white/30">
+                <span>Sample data · no upload</span>
+                <span className="tabular-nums">
+                  {String(activeIndex + 1).padStart(2, '0')} / {String(PREVIEW_TABS.length).padStart(2, '0')}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="mx-auto mt-3 flex w-full max-w-[22rem] items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => stepTab(-1)}
+          aria-label="Previous preview card"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-[#121216] text-white/45 transition hover:border-white/15 hover:text-white active:scale-[0.99]"
+        >
+          <ChevronLeft size={14} />
+        </button>
+        <div
+          role="tablist"
+          aria-label="Sample wrapped cards"
+          className="flex min-w-0 flex-1 gap-0.5 rounded-xl border border-white/[0.08] bg-[#0E0E11] p-1"
+        >
+          {PREVIEW_TABS.map((item, index) => {
+            const active = index === activeIndex;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => selectTab(index)}
+                className={`relative min-w-0 flex-1 rounded-lg px-1.5 py-1.5 text-[9px] font-semibold tracking-[-0.01em] transition-colors duration-200 active:scale-[0.99] ${
+                  active ? 'text-white' : 'text-white/40 hover:text-white/70'
+                }`}
+              >
+                {active ? (
+                  <motion.span
+                    layoutId="preview-tab-indicator"
+                    className="absolute inset-0 rounded-lg bg-white/[0.08]"
+                    transition={{ duration: 0.35, ease: EASE }}
+                  />
+                ) : null}
+                <span className="relative z-10 block truncate">{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+        <button
+          type="button"
+          onClick={() => stepTab(1)}
+          aria-label="Next preview card"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-[#121216] text-white/45 transition hover:border-white/15 hover:text-white active:scale-[0.99]"
+        >
+          <ChevronRight size={14} />
+        </button>
+      </div>
+
+      <button
+        type="button"
+        onClick={onLaunch}
+        className="mx-auto mt-3 flex w-full max-w-[22rem] items-center justify-center gap-2 rounded-xl bg-[#FAFAFA] px-4 py-3 text-[12px] font-semibold tracking-[-0.01em] text-[#09090B] transition hover:bg-white active:scale-[0.99]"
+      >
+        Launch Full Story
+        <ArrowUpRight size={14} />
+      </button>
+    </div>
+  );
 }
 
 export function DropzoneLanding({ onComplete, onDemo }: DropzoneLandingProps) {
@@ -138,8 +616,11 @@ export function DropzoneLanding({ onComplete, onDemo }: DropzoneLandingProps) {
   const [results, setResults] = useState<ParseFileResult[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [copiedGuide, setCopiedGuide] = useState<string | null>(null);
   const workerRef = useRef<Worker | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const demoAnalytics = useMemo(() => computeAnalytics(demoEvents), []);
 
   useEffect(() => {
     const worker = new Worker(new URL('../workers/parser.worker.ts', import.meta.url), { type: 'module' });
@@ -197,6 +678,15 @@ export function DropzoneLanding({ onComplete, onDemo }: DropzoneLandingProps) {
     };
   }, []);
 
+  useEffect(() => {
+    if (!guideOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setGuideOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [guideOpen]);
+
   const handleFiles = async (files: FileList | File[]) => {
     if (parsing) return;
     const selected = Array.from(files);
@@ -231,128 +721,91 @@ export function DropzoneLanding({ onComplete, onDemo }: DropzoneLandingProps) {
     }
   };
 
+  const sourceCounts = useMemo(() => {
+    const counts = new Map<SourceType, number>();
+    for (const result of results) {
+      if (result.source === 'unknown') continue;
+      counts.set(result.source, (counts.get(result.source) ?? 0) + result.eventCount);
+    }
+    return counts;
+  }, [results]);
+
   const totalEvents = events.length;
   const totalWarnings = results.reduce((total, result) => total + result.warnings.length, 0);
-  const detectedSources = new Set(results.map((result) => result.source).filter((source) => source !== 'unknown')).size;
+  const detectedSources = sourceCounts.size;
   const canLaunch = totalEvents > 0 && !parsing;
 
+  const copyGuide = async (item: (typeof GUIDE)[number]) => {
+    if (!navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(`${item.source} · ${item.path}\n${item.note}`);
+      setCopiedGuide(item.id);
+      window.setTimeout(() => {
+        setCopiedGuide((current) => (current === item.id ? null : current));
+      }, 1600);
+    } catch {
+      setCopiedGuide(null);
+    }
+  };
+
   return (
-    <main className="relative min-h-[100dvh] overflow-hidden bg-[#09090B] text-white">
-      <div className="pointer-events-none absolute -left-56 -top-56 h-[44rem] w-[44rem] rounded-full bg-fuchsia-600/20 blur-[130px]" />
-      <div className="pointer-events-none absolute -right-64 top-1/3 h-[42rem] w-[42rem] rounded-full bg-cyan-500/15 blur-[130px]" />
-      <div className="pointer-events-none absolute bottom-[-24rem] left-1/3 h-[40rem] w-[40rem] rounded-full bg-emerald-500/10 blur-[130px]" />
+    <main className="relative min-h-[100dvh] overflow-hidden bg-[#09090B] text-[#FAFAFA]">
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-[0.035]"
-        style={{
-          backgroundImage:
-            'linear-gradient(rgba(255,255,255,.8) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.8) 1px, transparent 1px)',
-          backgroundSize: '64px 64px',
-        }}
+        className="pointer-events-none absolute inset-x-0 top-0 h-[34rem] bg-[radial-gradient(60%_100%_at_50%_0%,rgba(255,255,255,0.035),transparent_72%)]"
       />
 
-      <div className="relative z-10 mx-auto w-full max-w-6xl px-5 pb-10 pt-5 sm:px-8 sm:pt-7">
-        <header className="flex items-center justify-between">
+      <div className="relative z-10 mx-auto w-full max-w-6xl px-5 sm:px-8">
+        <header className="flex h-16 items-center justify-between gap-3 border-b border-white/[0.06]">
+          <div className="flex items-center gap-2.5">
+            <BrandMark size={18} accent="#4ADE80" className="text-white/80" />
+            <span className="text-[13px] font-semibold tracking-[-0.02em] text-[#FAFAFA]">local-wrapped</span>
+          </div>
+          <div className="hidden items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#0E0E11] px-2.5 py-1 font-mono text-[8px] tracking-[0.14em] text-white/40 sm:flex">
+            <span className="h-1 w-1 rounded-full bg-emerald-400" />
+            0 BYTES UPLOADED · CSP LOCKED
+          </div>
           <div className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-fuchsia-400 to-cyan-300 text-[#09090B] shadow-lg shadow-fuchsia-500/20">
-              <Sparkles size={17} strokeWidth={2.4} />
-            </span>
-            <span className="font-display text-sm font-black tracking-[-0.04em]">local-wrapped</span>
+            <button
+              type="button"
+              onClick={() => setGuideOpen(true)}
+              className="rounded-lg px-2 py-1.5 text-[10px] font-medium text-white/45 transition hover:text-white/80 active:scale-[0.99] sm:hidden"
+            >
+              Export guide
+            </button>
+            <a
+              href="https://github.com/luisoos/open-wrapped"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#0E0E11] px-2.5 py-1.5 text-[10px] font-medium text-white/55 transition hover:border-white/15 hover:text-white active:scale-[0.99]"
+            >
+              <Github size={12} />
+              GitHub
+              <ArrowUpRight size={11} className="text-white/30" />
+            </a>
           </div>
-          <div className="hidden items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/[0.07] px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.16em] text-emerald-300 sm:flex">
-            <ShieldCheck size={11} /> 0 bytes uploaded · offline worker · CSP locked
-          </div>
-          <button
-            type="button"
-            onClick={() => setGuideOpen(true)}
-            className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.14em] text-white/60 transition hover:bg-white/10 hover:text-white sm:hidden"
-          >
-            How to export
-          </button>
         </header>
 
-        <section className="mt-12 grid items-start gap-10 lg:mt-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-fuchsia-300/20 bg-fuchsia-300/[0.08] px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.18em] text-fuchsia-200">
-              <LockKeyhole size={11} /> Private year in review
-            </div>
-            <h1 className="font-display mt-5 max-w-[12ch] text-[clamp(3.2rem,9vw,5.9rem)] font-black leading-[1.06] tracking-[-0.065em]">
-              Your whole year.
-              <br />
-              <span className="bg-gradient-to-r from-fuchsia-300 via-violet-200 to-cyan-200 bg-clip-text text-transparent">
-                One private story.
-              </span>
+        <section className="grid items-start gap-10 pb-10 pt-10 lg:grid-cols-[minmax(0,1.06fr)_minmax(0,0.94fr)] lg:gap-14 lg:pt-14">
+          <div className="min-w-0">
+            <h1 className="max-w-[13ch] text-[clamp(2.6rem,5.4vw,4.15rem)] font-semibold leading-[1.03] tracking-[-0.045em] text-[#FAFAFA]">
+              Your year across every app, computed locally.
             </h1>
-            <p className="mt-6 max-w-[48ch] text-[15px] leading-relaxed text-white/60">
-              Drop the raw exports from your music, video, AI, screen-time, fitness and coding life. local-wrapped turns
-              them into an animated Spotify-Wrapped-style story — computed entirely inside your browser.
+            <p className="mt-5 max-w-[46ch] text-[14px] leading-[1.65] text-[#A1A1AA]">
+              Drop the raw exports from music, video, AI, screen time, fitness, sleep and code. local-wrapped parses
+              them in a Web Worker and turns them into a private, animated year-in-review story — no account and no
+              upload.
             </p>
 
-            <div className="mt-6 flex flex-wrap gap-2">
-              {SOURCES.map((source) => {
-                const Icon = source.icon;
-                return (
-                  <span
-                    key={source.name}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.035] px-2.5 py-1.5 text-[10px] font-semibold text-white/60"
-                  >
-                    <Icon size={11} style={{ color: source.color }} />
-                    {source.name}
-                  </span>
-                );
-              })}
-            </div>
-
-            <div className="mt-8 flex flex-col gap-2.5 sm:flex-row">
-              <button
-                type="button"
-                onClick={onDemo}
-                className="group inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3.5 text-[12px] font-black uppercase tracking-[0.12em] text-[#09090B] transition hover:bg-fuchsia-100"
-              >
-                Try Demo Wrapped
-                <ArrowRight size={15} className="transition group-hover:translate-x-0.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setGuideOpen(true)}
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-6 py-3.5 text-[11px] font-bold uppercase tracking-[0.14em] text-white/70 transition hover:bg-white/10 hover:text-white"
-              >
-                <FileText size={14} /> How to export your data
-              </button>
-            </div>
-            <p className="mt-3 text-[10px] text-white/35">
-              Demo uses {formatNumber(demoEvents.length)} synthetic events from all 8 sources. No files, no upload.
-            </p>
-
-            <div className="mt-9 grid max-w-lg grid-cols-3 gap-2">
-              {[
-                { icon: Cpu, label: 'Web Worker', detail: 'never freezes' },
-                { icon: Database, label: 'Local only', detail: 'zero network' },
-                { icon: Share2, label: 'Share-ready', detail: 'PNG slides' },
-              ].map((item) => {
-                const Icon = item.icon;
-                return (
-                  <div key={item.label} className="rounded-2xl border border-white/10 bg-white/[0.035] p-3">
-                    <Icon size={15} className="text-white/55" />
-                    <p className="mt-2 text-[11px] font-bold text-white/80">{item.label}</p>
-                    <p className="text-[9px] text-white/35">{item.detail}</p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="glass-panel relative overflow-hidden rounded-[2rem] p-4 shadow-2xl shadow-black/50 sm:p-5">
-            <div className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-fuchsia-500/20 blur-3xl" />
-            <div className="pointer-events-none absolute -bottom-24 -left-20 h-56 w-56 rounded-full bg-cyan-500/15 blur-3xl" />
-            <div className="relative">
-              <div className="mb-3 flex items-center justify-between">
+            <div className="mt-8 rounded-2xl border border-white/[0.08] bg-[#0E0E11] p-4 sm:p-5">
+              <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-white/40">Local parser</p>
-                  <p className="mt-1 text-sm font-black">Drop your exports</p>
+                  <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-white/35">Local parser</p>
+                  <p className="mt-1 text-[13px] font-semibold tracking-[-0.01em] text-white/90">Add your exports</p>
                 </div>
-                <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-1 text-[8px] font-bold uppercase tracking-[0.14em] text-emerald-300">
-                  offline
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#121216] px-2 py-1 text-[8px] font-medium uppercase tracking-[0.12em] text-white/40">
+                  <span className={`h-1 w-1 rounded-full ${parsing ? 'bg-cyan-300' : 'bg-emerald-400'}`} />
+                  {parsing ? 'Working' : 'Offline'}
                 </span>
               </div>
 
@@ -380,22 +833,24 @@ export function DropzoneLanding({ onComplete, onDemo }: DropzoneLandingProps) {
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' || event.key === ' ') inputRef.current?.click();
                 }}
-                className={`group relative flex min-h-[220px] cursor-pointer flex-col items-center justify-center rounded-[1.4rem] border-2 border-dashed px-5 py-8 text-center transition ${
+                className={`mt-3 flex min-h-[172px] cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-4 py-5 text-center transition-[background-color,border-color,transform] duration-200 active:scale-[0.995] ${
                   dragging
-                    ? 'border-fuchsia-300/60 bg-fuchsia-400/[0.09]'
-                    : 'border-white/15 bg-black/20 hover:border-white/30 hover:bg-white/[0.04]'
+                    ? 'border-emerald-300/50 bg-emerald-400/[0.06]'
+                    : 'border-white/[0.12] bg-[#121216] hover:border-white/20 hover:bg-[#141418]'
                 }`}
               >
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.06] shadow-inner">
-                  {parsing ? <Loader2 size={24} className="animate-spin text-fuchsia-300" /> : <UploadCloud size={25} className="text-fuchsia-200" />}
-                </div>
-                <p className="mt-4 text-sm font-black">{parsing ? 'Unwrapping your files…' : dragging ? 'Drop it here' : 'Drop a ZIP or export files'}</p>
-                <p className="mt-1.5 max-w-[28ch] text-[10px] leading-relaxed text-white/40">
-                  {parsing
-                    ? progress.currentFile?.split('/').pop() || progress.message || 'Working locally'
-                    : '.zip, .json, .csv, .txt, .pdf · multi-file welcome · max privacy'}
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.08] bg-[#0E0E11]">
+                  {parsing ? <Loader2 size={18} className="animate-spin text-cyan-300" /> : <Upload size={18} className="text-white/55" />}
+                </span>
+                <p className="mt-3 text-[12px] font-semibold text-white/85">
+                  {parsing ? 'Parsing locally…' : dragging ? 'Drop to parse locally' : 'Drop a ZIP or export files'}
                 </p>
-                <span className="mt-4 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.14em] text-white/55 transition group-hover:bg-white/10">
+                <p className="mt-1 max-w-[34ch] text-[10px] leading-[1.55] text-white/35">
+                  {parsing
+                    ? progress.currentFile?.split('/').pop() || progress.message || 'Working in this tab'
+                    : '.zip · .tar.gz · .json · .csv · .txt · .pdf'}
+                </p>
+                <span className="mt-3 rounded-lg border border-white/[0.08] bg-[#0E0E11] px-2.5 py-1.5 text-[9px] font-medium text-white/55 transition hover:text-white">
                   Choose files
                 </span>
                 <input
@@ -411,16 +866,37 @@ export function DropzoneLanding({ onComplete, onDemo }: DropzoneLandingProps) {
                 />
               </div>
 
+              <div className="mt-2.5 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={onDemo}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#FAFAFA] px-3 py-2.5 text-[11px] font-semibold text-[#09090B] transition hover:bg-white active:scale-[0.99]"
+                >
+                  Try Full Demo
+                  <ChevronRight size={13} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGuideOpen(true)}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#121216] px-3 py-2.5 text-[11px] font-medium text-white/60 transition hover:border-white/15 hover:text-white active:scale-[0.99]"
+                >
+                  <FileText size={13} /> Export Guide
+                </button>
+              </div>
+
               {statuses.length ? (
-                <div className="mt-3 max-h-44 space-y-1.5 overflow-y-auto pr-1">
+                <div className="mt-3 max-h-36 space-y-1 overflow-y-auto pr-0.5">
                   {statuses.map((status) => {
                     const Icon = fileIcon(status.name);
                     return (
-                      <div key={status.id} className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.035] px-2.5 py-2">
-                        <Icon size={13} className="shrink-0 text-white/40" />
-                        <span className="min-w-0 flex-1 truncate text-[10px] font-semibold text-white/65">{status.name}</span>
-                        <span className="flex items-center gap-1 text-[8px] font-bold uppercase tracking-[0.12em] text-white/35">
-                          {status.events ? `${formatCompact(status.events)} ev` : null}
+                      <div
+                        key={status.id}
+                        className="flex items-center gap-2 rounded-lg border border-white/[0.08] bg-[#121216] px-2.5 py-1.5"
+                      >
+                        <Icon size={12} className="shrink-0 text-white/30" />
+                        <span className="min-w-0 flex-1 truncate text-[10px] font-medium text-white/60">{status.name}</span>
+                        <span className="flex shrink-0 items-center gap-1.5 font-mono text-[8px] tabular-nums text-white/30">
+                          {status.events ? `${formatCompact(status.events)} events` : null}
                           {statusIcon(status.status)}
                         </span>
                       </div>
@@ -431,153 +907,198 @@ export function DropzoneLanding({ onComplete, onDemo }: DropzoneLandingProps) {
 
               {parsing || progress.phase === 'done' ? (
                 <div className="mt-3">
-                  <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+                  <div className="h-1 overflow-hidden rounded-full bg-white/[0.08]">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-fuchsia-400 to-cyan-300 transition-[width] duration-300"
+                      className="h-full rounded-full bg-emerald-400 transition-[width] duration-300"
                       style={{ width: `${progress.percent}%` }}
                     />
                   </div>
-                  <p className="mt-1.5 flex items-center justify-between text-[9px] text-white/35">
-                    <span>{progress.message ?? 'Local parsing'}</span>
+                  <div className="mt-1.5 flex items-center justify-between text-[9px] text-white/30">
+                    <span className="truncate">{progress.message ?? 'Local parsing'}</span>
                     <span className="tabular-nums">{progress.percent}%</span>
-                  </p>
+                  </div>
                 </div>
               ) : null}
 
               {canLaunch ? (
-                <div className="mt-4 rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.07] p-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-300">
-                        <CheckCircle2 size={12} /> Ready to unwrap
-                      </p>
-                      <p className="mt-1 text-[10px] text-white/50">
-                        {formatNumber(totalEvents)} events · {detectedSources} sources{totalWarnings ? ` · ${totalWarnings} notes` : ''}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => onComplete(events, results)}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-emerald-300 px-4 py-2.5 text-[10px] font-black uppercase tracking-[0.12em] text-[#07120b] transition hover:bg-emerald-200"
-                    >
-                      Launch <ChevronRight size={13} />
-                    </button>
-                  </div>
-                  {results.some((result) => result.source === 'unknown') ? (
-                    <p className="mt-2 text-[9px] leading-relaxed text-amber-200/70">
-                      Some files were skipped. Check the export guide or try a ZIP with the original folder names.
+                <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-emerald-400/20 bg-emerald-400/[0.06] px-3 py-2.5">
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-1.5 text-[10px] font-semibold text-emerald-300">
+                      <CheckCircle2 size={12} /> Ready to unwrap
                     </p>
-                  ) : null}
+                    <p className="mt-0.5 truncate text-[9px] text-white/40">
+                      {formatNumber(totalEvents)} events · {detectedSources} sources
+                      {totalWarnings ? ` · ${totalWarnings} notes` : ''}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onComplete(events, results)}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald-300 px-3 py-2 text-[10px] font-semibold text-[#07120b] transition hover:bg-emerald-200 active:scale-[0.99]"
+                  >
+                    Launch story
+                    <ChevronRight size={12} />
+                  </button>
                 </div>
               ) : null}
 
+              {results.some((result) => result.source === 'unknown') ? (
+                <p className="mt-2.5 text-[9px] leading-[1.5] text-amber-200/60">
+                  Some files were skipped. Check the export guide or keep the original folder names inside the ZIP.
+                </p>
+              ) : null}
+
               {error ? (
-                <div className="mt-3 flex items-start gap-2 rounded-xl border border-rose-400/25 bg-rose-500/10 px-3 py-2.5 text-[10px] leading-relaxed text-rose-200">
-                  <AlertCircle size={13} className="mt-0.5 shrink-0" />
+                <div className="mt-2.5 flex items-start gap-2 rounded-lg border border-rose-400/20 bg-rose-500/[0.08] px-2.5 py-2 text-[10px] leading-[1.5] text-rose-200">
+                  <AlertCircle size={12} className="mt-0.5 shrink-0" />
                   {error}
                 </div>
               ) : null}
 
-              <div className="mt-4 flex items-center justify-center gap-1.5 text-[8px] font-bold uppercase tracking-[0.16em] text-white/30">
-                <LockKeyhole size={10} /> files never leave this tab · worker RAM only
+              <div className="mt-4 border-t border-white/[0.06] pt-3">
+                <div className="flex items-center justify-between">
+                  <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-white/30">Sources</p>
+                  <p className="font-mono text-[8px] tabular-nums text-white/25">{detectedSources} / 8 detected</p>
+                </div>
+                <div className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-4">
+                  {SOURCES.map((source) => {
+                    const Icon = source.icon;
+                    const count = sourceCounts.get(source.id) ?? 0;
+                    const active = count > 0;
+                    return (
+                      <div key={source.id} className="flex min-w-0 items-center gap-1.5" title={`${SOURCE_LABEL[source.id]}${active ? ` · ${formatNumber(count)} events` : ''}`}>
+                        <span
+                          className="h-1.5 w-1.5 shrink-0 rounded-full transition-colors duration-300"
+                          style={{
+                            backgroundColor: active ? source.color : 'rgba(255,255,255,0.14)',
+                            boxShadow: active ? `0 0 0 3px ${source.color}18` : undefined,
+                          }}
+                        />
+                        <Icon size={10} className="shrink-0" style={{ color: active ? source.color : 'rgba(255,255,255,0.22)' }} />
+                        <span className={`min-w-0 truncate text-[9px] ${active ? 'font-medium text-white/70' : 'text-white/30'}`}>
+                          {SOURCE_LABEL[source.id]}
+                        </span>
+                        {active ? <span className="ml-auto font-mono text-[7px] tabular-nums text-white/25">{formatCompact(count)}</span> : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-center justify-center gap-1.5 font-mono text-[7px] uppercase tracking-[0.12em] text-white/20">
+                <LockKeyhole size={9} /> Files never leave this tab · worker RAM only
               </div>
             </div>
           </div>
+
+          <div className="min-w-0 lg:pt-1">
+            <div className="mb-3 flex items-center justify-between">
+              <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-white/35">Live story preview</p>
+              <span className="font-mono text-[8px] uppercase tracking-[0.12em] text-white/25">Interactive</span>
+            </div>
+            <MiniWrappedPreview analytics={demoAnalytics} onLaunch={onDemo} />
+          </div>
         </section>
 
-        <section className="mt-16 grid gap-3 sm:grid-cols-3">
-          {[
-            {
-              icon: ShieldCheck,
-              title: 'Privacy is the architecture',
-              body: 'No backend, no analytics, no font CDNs. A strict CSP and a local-only worker keep every byte on your device.',
-            },
-            {
-              icon: BarChart3,
-              title: 'Insights, not hallucinations',
-              body: 'Top artists, streaks, circadian heatmaps and cross-domain correlations are deterministic TypeScript — zero LLM calls.',
-            },
-            {
-              icon: Wand2,
-              title: 'A story worth sharing',
-              body: 'Framer Motion choreography, tactile glass cards and 1-click 2× PNG export for every slide in the deck.',
-            },
-          ].map((feature) => {
-            const Icon = feature.icon;
-            return (
-              <div key={feature.title} className="rounded-3xl border border-white/10 bg-white/[0.03] p-5">
-                <Icon size={18} className="text-fuchsia-200" />
-                <h3 className="mt-4 text-sm font-black">{feature.title}</h3>
-                <p className="mt-2 text-[11px] leading-relaxed text-white/45">{feature.body}</p>
-              </div>
-            );
-          })}
-        </section>
-
-        <footer className="mt-12 flex flex-col gap-3 border-t border-white/10 pt-5 text-[9px] font-semibold uppercase tracking-[0.14em] text-white/25 sm:flex-row sm:items-center sm:justify-between">
-          <span className="flex items-center gap-1.5">
-            <Code2 size={11} /> Open source · MIT · no account
-          </span>
-          <span className="flex items-center gap-1.5">
-            <LockKeyhole size={10} /> 0 bytes uploaded · CSP locked · local worker
-          </span>
+        <footer className="flex flex-col gap-3 border-t border-white/[0.06] py-5 text-[9px] text-white/30 sm:flex-row sm:items-center sm:justify-between">
+          <span className="font-mono uppercase tracking-[0.14em]">Open source · MIT · no account</span>
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck size={11} className="text-white/35" /> Deterministic insights, no LLM calls
+            </span>
+            <span className="inline-flex items-center gap-1.5 font-mono uppercase tracking-[0.12em]">
+              <LockKeyhole size={10} /> 0 bytes uploaded · CSP locked
+            </span>
+          </div>
         </footer>
       </div>
 
-      {guideOpen ? (
-        <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
-          onClick={() => setGuideOpen(false)}
-          role="presentation"
-        >
-          <aside
-            className="relative h-full w-full max-w-lg overflow-y-auto border-l border-white/10 bg-[#0d0d10] p-6 shadow-2xl"
-            onClick={(event) => event.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-label="How to export your data"
+      <AnimatePresence>
+        {guideOpen ? (
+          <motion.div
+            className="fixed inset-0 z-50"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
           >
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-fuchsia-300">Export guide</p>
-                <h2 className="font-display mt-2 text-2xl font-black leading-tight">How to get your data</h2>
-                <p className="mt-2 text-[11px] leading-relaxed text-white/45">
-                  Download the raw export from each platform. You can upload them one by one or bundle everything into a ZIP.
-                </p>
+            <button
+              type="button"
+              aria-label="Close export guide"
+              onClick={() => setGuideOpen(false)}
+              className="absolute inset-0 h-full w-full cursor-default bg-black/70 backdrop-blur-sm"
+            />
+            <motion.aside
+              role="dialog"
+              aria-modal="true"
+              aria-label="How to export your data"
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ duration: 0.35, ease: EASE }}
+              className="absolute right-0 top-0 flex h-full w-full max-w-lg flex-col border-l border-white/[0.08] bg-[#0E0E11] shadow-[-24px_0_80px_rgba(0,0,0,0.55)]"
+            >
+              <div className="flex items-start justify-between gap-4 border-b border-white/[0.06] px-5 py-4">
+                <div>
+                  <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-white/30">Export guide</p>
+                  <h2 className="mt-1 text-lg font-semibold tracking-[-0.02em] text-white">Get your raw data</h2>
+                  <p className="mt-1 text-[10px] leading-[1.5] text-white/40">
+                    Download each export, then drop the files here. Copy any step below.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setGuideOpen(false)}
+                  aria-label="Close"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-[#121216] text-white/50 transition hover:border-white/15 hover:text-white active:scale-[0.99]"
+                >
+                  <X size={14} />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setGuideOpen(false)}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-white/60 transition hover:bg-white/10 hover:text-white"
-                aria-label="Close export guide"
-              >
-                <X size={16} />
-              </button>
-            </div>
-            <div className="mt-6 space-y-2.5">
-              {GUIDE.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <div key={item.source} className="rounded-2xl border border-white/10 bg-white/[0.035] p-4">
-                    <div className="flex items-center gap-2">
-                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/[0.06]">
-                        <Icon size={14} style={{ color: item.color }} />
-                      </span>
-                      <p className="text-[12px] font-black">{item.source}</p>
+
+              <div className="story-scroll min-h-0 flex-1 space-y-2 overflow-y-auto px-5 py-4">
+                {GUIDE.map((item) => {
+                  const Icon = item.icon;
+                  const copied = copiedGuide === item.id;
+                  return (
+                    <div key={item.id} className="rounded-xl border border-white/[0.08] bg-[#121216] p-3.5">
+                      <div className="flex items-start gap-2.5">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.06] bg-[#0E0E11]">
+                          <Icon size={13} style={{ color: item.color }} />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <p className="text-[11px] font-semibold text-white/90">{item.source}</p>
+                            <span className="rounded border border-white/[0.08] px-1 py-0.5 font-mono text-[7px] uppercase tracking-[0.08em] text-white/30">
+                              {item.format}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-[10px] font-medium leading-[1.45] text-white/55">{item.path}</p>
+                          <p className="mt-1 text-[10px] leading-[1.55] text-white/35">{item.note}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void copyGuide(item)}
+                          aria-label={`Copy ${item.source} export steps`}
+                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-[#0E0E11] text-white/35 transition hover:border-white/15 hover:text-white active:scale-[0.99]"
+                        >
+                          {copied ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                        </button>
+                      </div>
                     </div>
-                    <p className="mt-2 text-[10px] font-semibold text-white/60">{item.path}</p>
-                    <p className="mt-1 text-[10px] leading-relaxed text-white/40">{item.note}</p>
-                  </div>
-                );
-              })}
-            </div>
-            <div className="mt-5 rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.07] p-4 text-[10px] leading-relaxed text-emerald-100/65">
-              <ShieldCheck size={14} className="mb-1 text-emerald-300" />
-              Nothing is uploaded. The files you choose are read into this tab, processed by a Web Worker, and discarded when you leave.
-            </div>
-          </aside>
-        </div>
-      ) : null}
+                  );
+                })}
+
+                <div className="flex items-start gap-2 rounded-xl border border-emerald-400/15 bg-emerald-400/[0.05] p-3 text-[10px] leading-[1.55] text-emerald-100/60">
+                  <ShieldCheck size={13} className="mt-0.5 shrink-0 text-emerald-400" />
+                  Nothing is uploaded. Files are read into this tab, parsed in a Web Worker, and discarded when you
+                  leave.
+                </div>
+              </div>
+            </motion.aside>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </main>
   );
 }
