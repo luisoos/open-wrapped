@@ -15,7 +15,7 @@
 
 Most platforms give you isolated year-in-review summaries—or none at all. **local-wrapped** brings your personal data exports together into a single, interactive, Spotify-Wrapped-style story experience without ever uploading a single byte to a server.
 
-Drop your raw GDPR/platform export `.zip`, `.json`, `.csv`, or `.ics` files into the browser, and `local-wrapped` parses, normalizes, and correlates your year across music, video, AI usage, screen time, fitness, and calendar data.
+Drop your raw GDPR/platform export `.zip`, `.json`, or `.csv` files into the browser, and `local-wrapped` parses, normalizes, and correlates your year across music, video, AI usage, screen time, fitness, and coding activity.
 
 ---
 
@@ -40,7 +40,7 @@ Personal logs (chat histories, health metrics, screen time, gym check-ins) are d
 | **Screen Time** | macOS / iOS `knowledgeC.db` CSV export | App usage duration, Mac vs. iPhone split, daily pickups |
 | **Amazfit / Zepp** | Zepp GDPR export CSVs | Sleep duration, daily steps, workout sessions |
 | **FitX** | Self-service check-in history export | Gym visit count, favorite training days & times |
-| **Calendar** | Standard `.ics` export | Scheduled hours, meeting load, busy vs. free weeks |
+| **GitHub** | Account export JSON / REST events JSON | Commits, pull requests, repositories, coding streaks, favorite hours |
 
 ---
 
@@ -50,7 +50,7 @@ When two or more data sources are loaded, the analytics engine surfaces patterns
 
 * **Gym Days vs. Rest Days:** Compare your average Spotify listening time and Screen Time on workout days versus non-workout days.
 * **Late-Night AI & Sleep Index:** See how late-night (23:00–04:00) ChatGPT/Gemini and screen sessions correlate with next-day sleep duration.
-* **Focus vs. Consumption Ratio:** Contrast deep-work/calendar blocks against video and social screen time.
+* **Builder vs. Consumer Ratio:** Contrast active creation (GitHub commits/PRs + AI sessions) against passive consumption (YouTube + social screen time).
 
 ---
 
@@ -68,7 +68,7 @@ When two or more data sources are loaded, the analytics engine surfaces patterns
 
 - [ ] Scaffold Vite + React + TypeScript + Tailwind + Framer Motion + Vitest project
 - [ ] Define `UnifiedEvent` schema and Web Worker `.zip` / multi-file router
-- [ ] Implement V1 parsers (`spotify`, `youtube`, `chatgpt`, `gemini`, `screentime`, `zepp`, `fitx`, `calendar`) with unit tests
+- [ ] Implement V1 parsers (`spotify`, `youtube`, `chatgpt`, `gemini`, `screentime`, `zepp`, `fitx`, `github`) with unit tests
 - [ ] Build deterministic analytics & cross-domain correlation engine
 - [ ] Build animated Wrapped story player with keyboard/tap/hold navigation and 1-click PNG export
 - [ ] Add one-click **"Try Demo Wrapped"** mode with rich synthetic multi-source data

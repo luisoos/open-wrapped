@@ -1,0 +1,216 @@
+import { describe, expect, it } from 'vitest';
+import { computeAnalytics } from '../src/analytics/engine';
+import { demoEvents } from '../src/data/demoDataset';
+import type { EventCategory, SourceType, UnifiedEvent } from '../src/types/events';
+
+let counter = 0;
+
+function event(
+  source: SourceType,
+  category: EventCategory,
+  timestamp: string,
+  title: string,
+  extra: Partial<UnifiedEvent> = {},
+): UnifiedEvent {
+  counter += 1;
+  return {
+    id: `test-${counter}`,
+    source,
+    category,
+    timestamp,
+    title,
+    ...extra,
+  };
+}
+
+function localIso(year: number, month: number, day: number, hour = 12, minute = 0): string {
+  return new Date(year, month - 1, day, hour, minute).toISOString();
+}
+
+describe('global overview', () => {
+  it('aggregates hours, active days, months, hours and weekdays', () => {
+    const analytics = computeAnalytics([
+      event('spotify', 'music', localIso(2026, 1, 5, 8), 'A', { durationSec: 3600 }),
+      event('spotify', 'music', localIso(2026, 1, 5, 9), 'B', { durationSec: 1800 }),
+      event('youtube', 'video', localIso(2026, 2, 6, 20), 'C'),
+      event('github', 'coding', localIso(2026, 2, 6, 23), 'D'),
+      event('github', 'coding', localIso(2026, 2, 7, 12), 'E'),
+    ]);
+    expect(analytics.overview).toMatchObject({
+      year: 2026,
+      totalEvents: 5,
+      totalHours: 1.5,
+      activeDays: 3,
+      mostActiveMonth: 'February',
+    });
+    expect(analytics.overview.hourHeatmap[8]).toBe(1);
+    expect(analytics.overview.weekdayDistribution[0]).toBe(2); // Monday
+    expect(analytics.overview.weekdayDistribution[4]).toBe(2); // Friday
+  });
+});
+
+describe('per-source stats', () => {
+  it('computes spotify artists, tracks, streak and late-night persona', () => {
+    const analytics = computeAnalytics([
+      event('spotify', 'music', localIso(2026, 1, 1, 23), 'Track 1', { durationSec: 600, subtitle: 'Artist A', meta: { artist: 'Artist A' } }),
+      event('spotify', 'music', localIso(2026, 1, 2, 23), 'Track 2', { durationSec: 200, subtitle: 'Artist A', meta: { artist: 'Artist A' } }),
+      event('spotify', 'music', localIso(2026, 1, 2, 21), 'Track 3', { durationSec: 200, subtitle: 'Artist B', meta: { artist: 'Artist B' } }),
+      event('spotify', 'music', localIso(2026, 1, 4, 21), 'Track 4', { durationSec: 200, subtitle: 'Artist B', meta: { artist: 'Artist B' } }),
+    ]);
+    expect(analytics.spotify?.topArtists[0]).toMatchObject({ label: 'Artist A', value: 2 });
+    expect(analytics.spotify?.topTracks[0]?.label).toBe('Track 1');
+    expect(analytics.spotify?.longestStreak).toBe(2);
+    expect(analytics.spotify?.persona).toBe('Late-Night Audiophile');
+    expect(analytics.spotify?.hours).toBe(0.3);
+  });
+
+  it('computes youtube channels and AI word/prompt volume', () => {
+    const analytics = computeAnalytics([
+      event('youtube', 'video', localIso(2026, 3, 1, 19), 'Video 1', { meta: { channel: 'Fireship' } }),
+      event('youtube', 'video', localIso(2026, 3, 1, 20), 'Video 2', { meta: { channel: 'Fireship' } }),
+      event('youtube', 'video', localIso(2026, 3, 2, 20), 'Video 3', { meta: { channel: 'Veritasium' } }),
+      event('chatgpt', 'ai_chat', localIso(2026, 3, 1, 10), 'Build thing', { meta: { prompts: 4, responses: 4, words: 700 } }),
+      event('gemini', 'ai_chat', localIso(2026, 3, 1, 11), 'Explain closures', { value: 1 }),
+    ]);
+    expect(analytics.youtube?.videos).toBe(3);
+    expect(analytics.youtube?.topChannels[0]).toMatchObject({ label: 'Fireship', value: 2 });
+    expect(analytics.ai?.prompts).toBe(5);
+    expect(analytics.ai?.words).toBe(702);
+    expect(analytics.ai?.sessions).toBe(2);
+  });
+
+  it('computes github commits, PRs, repositories and streaks', () => {
+    const analytics = computeAnalytics([
+      event('github', 'coding', localIso(2026, 4, 1, 10), 'Push', { meta: { repo: 'repo-a', commits: 3, prs: 0 } }),
+      event('github', 'coding', localIso(2026, 4, 2, 10), 'Push', { meta: { repo: 'repo-a', commits: 2, prs: 0 } }),
+      event('github', 'coding', localIso(2026, 4, 3, 10), 'PR', { meta: { repo: 'repo-b', commits: 0, prs: 1 } }),
+    ]);
+    expect(analytics.github).toMatchObject({ commits: 5, pullRequests: 1, events: 3, longestStreak: 3 });
+    expect(analytics.github?.topRepositories[0]?.label).toBe('repo-a');
+    expect(analytics.github?.favoriteWeekday).toBe('Wednesday');
+    expect(analytics.github?.favoriteHour).toBe(10);
+  });
+
+  it('splits screen time between Mac and iPhone and ranks apps', () => {
+    const analytics = computeAnalytics([
+      event('screentime', 'screentime', localIso(2026, 5, 1, 10), 'VS Code', { durationSec: 3600, meta: { device: 'Mac', bundleId: 'com.microsoft.VSCode' } }),
+      event('screentime', 'screentime', localIso(2026, 5, 1, 11), 'Instagram', { durationSec: 1800, meta: { device: 'iPhone', bundleId: 'com.burbn.instagram' } }),
+      event('screentime', 'screentime', localIso(2026, 5, 1, 12), 'Safari', { durationSec: 1800, meta: { device: 'Mac', bundleId: 'com.apple.Safari' } }),
+    ]);
+    expect(analytics.screentime?.hours).toBe(2);
+    expect(analytics.screentime?.macPercent).toBe(75);
+    expect(analytics.screentime?.iphonePercent).toBe(25);
+    expect(analytics.screentime?.topApps[0]?.label).toBe('VS Code');
+  });
+
+  it('combines FitX visits, Zepp workouts, steps and sleep', () => {
+    const analytics = computeAnalytics([
+      event('fitx', 'fitness', localIso(2026, 6, 2, 18), 'FitX Witten', { durationSec: 3600, meta: { source: 'fitx' } }),
+      event('zepp', 'fitness', localIso(2026, 6, 3, 7), 'Running', { durationSec: 1800, meta: { source: 'zepp-sport' } }),
+      event('zepp', 'fitness', localIso(2026, 6, 3, 23), 'Daily steps', { value: 9000, meta: { source: 'zepp-activity', steps: 9000 } }),
+      event('zepp', 'sleep', localIso(2026, 6, 3, 22), 'Sleep', { durationSec: 7.5 * 3600 }),
+      event('zepp', 'sleep', localIso(2026, 6, 4, 22), 'Sleep', { durationSec: 8.5 * 3600 }),
+    ]);
+    expect(analytics.fitness).toMatchObject({
+      gymVisits: 1,
+      workouts: 2,
+      totalSteps: 9000,
+      averageSleepHours: 8,
+      sleepNights: 2,
+    });
+    expect(analytics.fitness?.favoriteTrainingWeekday).toBe('Tuesday');
+  });
+});
+
+describe('cross-domain correlations', () => {
+  it('compares Spotify and screen time on workout days versus rest days', () => {
+    const events: UnifiedEvent[] = [
+      event('fitx', 'fitness', localIso(2026, 7, 1, 18), 'FitX', { durationSec: 3600 }),
+      event('spotify', 'music', localIso(2026, 7, 1, 9), 'Gym track', { durationSec: 3600 }),
+      event('screentime', 'screentime', localIso(2026, 7, 1, 10), 'Instagram', { durationSec: 1800, meta: { device: 'iPhone' } }),
+      event('spotify', 'music', localIso(2026, 7, 2, 9), 'Rest track', { durationSec: 1200 }),
+      event('screentime', 'screentime', localIso(2026, 7, 2, 10), 'Instagram', { durationSec: 3600, meta: { device: 'iPhone' } }),
+      event('spotify', 'music', localIso(2026, 7, 3, 9), 'Rest track', { durationSec: 2400 }),
+      event('screentime', 'screentime', localIso(2026, 7, 3, 10), 'Instagram', { durationSec: 5400, meta: { device: 'iPhone' } }),
+    ];
+    const correlation = computeAnalytics(events).correlations.gymVsRest;
+    expect(correlation).toMatchObject({
+      workoutDays: 1,
+      restDays: 2,
+      spotifyMinutesGym: 60,
+      spotifyMinutesRest: 30,
+      screenMinutesGym: 30,
+      screenMinutesRest: 75,
+      deltaSpotifyMinutes: 30,
+      deltaScreenMinutes: -45,
+    });
+    expect(correlation?.insight).toContain('+30 min Spotify more');
+  });
+
+  it('compares sleep after intense late-night activity with calm nights', () => {
+    const highNight = localIso(2026, 8, 1, 23, 30);
+    const calmNight = localIso(2026, 8, 2, 23, 30);
+    const events: UnifiedEvent[] = [
+      event('github', 'coding', highNight, 'late push', { meta: { commits: 1 } }),
+      event('chatgpt', 'ai_chat', highNight, 'late prompt', { meta: { prompts: 1 } }),
+      event('screentime', 'screentime', highNight, 'YouTube', { durationSec: 600 }),
+      event('zepp', 'sleep', highNight, 'Sleep', { durationSec: 6 * 3600 }),
+      event('zepp', 'sleep', calmNight, 'Sleep', { durationSec: 8 * 3600 }),
+    ];
+    const correlation = computeAnalytics(events).correlations.lateNightSleep;
+    expect(correlation).toMatchObject({
+      highIntensityNights: 1,
+      calmNights: 1,
+      averageSleepHoursHigh: 6,
+      averageSleepHoursCalm: 8,
+      deltaMinutes: -120,
+    });
+    expect(correlation?.insight).toContain('120 min less');
+  });
+
+  it('computes the builder versus consumer balance', () => {
+    const events: UnifiedEvent[] = [
+      event('github', 'coding', localIso(2026, 9, 1, 10), 'Push', { meta: { commits: 10, prs: 0 } }),
+      event('chatgpt', 'ai_chat', localIso(2026, 9, 1, 11), 'Build', { meta: { prompts: 2 } }),
+      event('youtube', 'video', localIso(2026, 9, 1, 20), 'Video', { meta: { channel: 'X' } }),
+      event('screentime', 'screentime', localIso(2026, 9, 1, 21), 'Instagram', { durationSec: 3600, meta: { device: 'iPhone', bundleId: 'com.burbn.instagram' } }),
+    ];
+    const correlation = computeAnalytics(events).correlations.builderConsumer;
+    expect(correlation?.commits).toBe(10);
+    expect(correlation?.aiSessions).toBe(1);
+    expect(correlation?.youtubeVideos).toBe(1);
+    expect(correlation?.socialHours).toBe(1);
+    expect(correlation?.builderScore).toBe(11);
+    expect(correlation?.consumerScore).toBe(13);
+    expect(correlation?.builderShare).toBe(46);
+  });
+});
+
+describe('demo dataset', () => {
+  const analytics = computeAnalytics(demoEvents);
+
+  it('spans every source across a full 2026', () => {
+    expect(demoEvents.length).toBeGreaterThan(4000);
+    expect(analytics.sources.sort()).toEqual(['chatgpt', 'fitx', 'gemini', 'github', 'screentime', 'spotify', 'youtube', 'zepp']);
+    expect(analytics.year).toBe(2026);
+    expect(analytics.overview.activeDays).toBeGreaterThan(360);
+    expect(analytics.overview.totalHours).toBeGreaterThan(1000);
+  });
+
+  it('produces rich source-specific leaderboards', () => {
+    expect(analytics.spotify?.topArtists.length).toBe(5);
+    expect(analytics.spotify?.topTracks.length).toBe(5);
+    expect(analytics.youtube?.topChannels.length).toBe(5);
+    expect(analytics.ai?.prompts).toBeGreaterThan(500);
+    expect(analytics.github?.commits).toBeGreaterThan(500);
+    expect(analytics.screentime?.topApps.length).toBe(5);
+    expect(analytics.fitness?.gymVisits).toBeGreaterThan(30);
+    expect(analytics.fitness?.totalSteps).toBeGreaterThan(1_000_000);
+  });
+
+  it('produces all three cross-domain correlations', () => {
+    expect(analytics.correlations.gymVsRest).not.toBeNull();
+    expect(analytics.correlations.lateNightSleep).not.toBeNull();
+    expect(analytics.correlations.builderConsumer).not.toBeNull();
+  });
+});
