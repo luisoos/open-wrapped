@@ -276,7 +276,7 @@ export function DropzoneLanding({ onComplete, onDemo }: DropzoneLandingProps) {
             <div className="inline-flex items-center gap-2 rounded-full border border-fuchsia-300/20 bg-fuchsia-300/[0.08] px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.18em] text-fuchsia-200">
               <LockKeyhole size={11} /> Private year in review
             </div>
-            <h1 className="font-display mt-5 max-w-[12ch] text-[clamp(3.2rem,9vw,5.9rem)] font-black leading-[0.84] tracking-[-0.065em]">
+            <h1 className="font-display mt-5 max-w-[12ch] text-[clamp(3.2rem,9vw,5.9rem)] font-black leading-[1.06] tracking-[-0.065em]">
               Your whole year.
               <br />
               <span className="bg-gradient-to-r from-fuchsia-300 via-violet-200 to-cyan-200 bg-clip-text text-transparent">

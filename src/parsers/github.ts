@@ -8,6 +8,9 @@ const ACCOUNT_TYPES = new Set([
   'issue_event',
   'commit_comment',
   'issue_comment',
+  'release',
+  'discussion',
+  'discussion_comment',
 ]);
 
 const REST_TYPES = new Set([
@@ -22,8 +25,13 @@ const REST_TYPES = new Set([
   'ForkEvent',
   'WatchEvent',
   'ReleaseEvent',
+  'DiscussionEvent',
   'CommitCommentEvent',
 ]);
+
+function isExtractedCommit(row: Record<string, unknown>): boolean {
+  return 'sha' in row && 'repo' in row && 'date' in row && ('message' in row || 'author' in row);
+}
 
 function repoFor(row: Record<string, unknown>): string {
   const repo = row.repo;
@@ -39,6 +47,11 @@ function repoFor(row: Record<string, unknown>): string {
   return 'unknown-repo';
 }
 
+function commitRepoFor(row: Record<string, unknown>): string {
+  const value = toStringValue(row.repo).trim();
+  return /^[^/\s]+\/[^/\s]+$/.test(value) ? value : repoFor(row);
+}
+
 function summary(value: unknown, max = 90): string {
   const text = toStringValue(value).replace(/\s+/g, ' ').trim();
   if (!text) return '';
@@ -48,7 +61,9 @@ function summary(value: unknown, max = 90): string {
 export function detectGithub(input: ParserInput): boolean {
   const filename = input.filename.toLowerCase();
   if (
-    /github|repositories|pull_requests|pullrequest|issue_events|issue_comments|commit_comments|issues/.test(filename)
+    /github|repositories|pull_requests|pullrequest|issues|issue_events|issue_comments|commit_comments|commits|releases|discussions/.test(
+      filename,
+    )
   ) {
     return true;
   }
@@ -56,7 +71,7 @@ export function detectGithub(input: ParserInput): boolean {
   return rows.some((row) => {
     if (!isRecord(row)) return false;
     const type = toStringValue(row.type);
-    if (ACCOUNT_TYPES.has(type) || REST_TYPES.has(type)) return true;
+    if (ACCOUNT_TYPES.has(type) || REST_TYPES.has(type) || isExtractedCommit(row)) return true;
     return 'created_at' in row && ('repository' in row || 'repo' in row) && 'url' in row;
   });
 }
@@ -77,16 +92,21 @@ export function parseGithub(input: ParserInput): ParserResult | null {
       malformed += 1;
       return;
     }
+    const extractedCommit = isExtractedCommit(row);
     const type = toStringValue(row.type);
-    const repo = repoFor(row);
-    const title = summary(row.title ?? row.message ?? row.body) || type || 'GitHub activity';
+    const repo = extractedCommit ? commitRepoFor(row) : repoFor(row);
+    const title = summary(row.title ?? row.message ?? row.body ?? row.name) || type || 'GitHub activity';
     const payload = isRecord(row.payload) ? row.payload : {};
     let commits = 0;
     let prs = 0;
     let eventType = type || 'event';
     let eventTitle = title;
 
-    if (type === 'repository') {
+    if (extractedCommit) {
+      eventType = 'commit';
+      commits = 1;
+      eventTitle = `Commit: ${summary(row.message, 70)}`;
+    } else if (type === 'repository') {
       eventType = 'repository';
       eventTitle = `Created ${repo}`;
     } else if (type === 'pull_request' || type === 'PullRequestEvent') {
@@ -105,6 +125,13 @@ export function parseGithub(input: ParserInput): ParserResult | null {
     } else if (type === 'issue_comment' || type === 'IssueCommentEvent') {
       eventType = 'issue_comment';
       eventTitle = `Comment: ${summary(row.body, 60)}`;
+    } else if (type === 'release' || type === 'ReleaseEvent') {
+      eventType = 'release';
+      const release = isRecord(payload.release) ? payload.release : isRecord(row.release) ? row.release : row;
+      eventTitle = `Released ${summary(release.tag_name ?? release.name, 60) || repo}`;
+    } else if (type === 'discussion' || type === 'discussion_comment' || type === 'DiscussionEvent') {
+      eventType = 'discussion';
+      eventTitle = `Discussion: ${summary(row.title ?? row.body, 70) || repo}`;
     } else if (type === 'PushEvent') {
       eventType = 'push';
       const commitList = payload.commits;
@@ -122,11 +149,17 @@ export function parseGithub(input: ParserInput): ParserResult | null {
     } else if (type === 'WatchEvent') {
       eventType = 'star';
       eventTitle = `Starred ${repo}`;
-    } else if (type === 'ReleaseEvent') {
-      eventType = 'release';
-      const release = isRecord(payload.release) ? payload.release : isRecord(row.release) ? row.release : {};
-      eventTitle = `Released ${toStringValue(release.tag_name) || repo}`;
     }
+
+    const commitMessages = Array.isArray(payload.commits)
+      ? payload.commits
+          .map((commit) => (isRecord(commit) ? summary(commit.message, 60) : ''))
+          .filter(Boolean)
+          .join(' | ')
+          .slice(0, 200)
+      : extractedCommit
+        ? summary(row.message, 60)
+        : '';
 
     events.push(
       makeEvent(
@@ -138,18 +171,15 @@ export function parseGithub(input: ParserInput): ParserResult | null {
           subtitle: repo,
           value: commits || prs || 1,
           meta: {
+            kind: eventType,
             repo,
             eventType,
             commits,
             prs,
+            sha: extractedCommit ? summary(row.sha, 40) : '',
+            author: extractedCommit ? summary(row.author, 60) : '',
             action: toStringValue(row.action ?? row.event),
-            commitMessages: Array.isArray(payload.commits)
-              ? payload.commits
-                  .map((commit) => (isRecord(commit) ? summary(commit.message, 60) : ''))
-                  .filter(Boolean)
-                  .join(' | ')
-                  .slice(0, 200)
-              : '',
+            commitMessages,
           },
         },
         index,

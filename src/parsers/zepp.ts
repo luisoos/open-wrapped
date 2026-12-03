@@ -4,31 +4,34 @@ import { makeEvent, normalizeTimestamp, parseCsv, toNumber } from './utils';
 type ZeppMode = 'sport' | 'sleep' | 'activity' | null;
 
 const SPORT_TYPES: Record<string, string> = {
-  '1': 'Walking',
+  '1': 'Outdoor Running',
   '2': 'Running',
   '3': 'Cycling',
   '4': 'Swimming',
-  '5': 'Indoor cycling',
+  '5': 'Indoor Cycling',
   '6': 'Running',
-  '7': 'Hiking',
-  '8': 'Elliptical',
-  '9': 'Rowing',
-  '10': 'Climbing',
+  '7': 'Walking',
+  '8': 'Indoor Walking',
+  '9': 'Outdoor Cycling',
+  '10': 'Indoor Cycling',
   '11': 'Skiing',
   '12': 'Snowboarding',
   '13': 'Basketball',
   '14': 'Soccer',
   '15': 'Tennis',
-  '16': 'Badmitton',
-  '17': 'Table tennis',
+  '16': 'Freestyle Training',
+  '17': 'Table Tennis',
   '18': 'Volleyball',
   '19': 'Yoga',
   '20': 'Pilates',
-  '21': 'Strength training',
+  '21': 'Strength Training',
   '22': 'HIIT',
   '23': 'Dancing',
-  '52': 'Strength training',
+  '52': 'Strength Training',
+  '223': 'Gym / Indoor Training',
 };
+
+const GENERIC_WORKOUT = 'General Workout';
 
 function headersOf(row: string[]): string[] {
   return row.map((cell) => cell.trim().toLowerCase());
@@ -85,7 +88,7 @@ export function parseZepp(input: ParserInput): ParserResult | null {
         return;
       }
       const typeCode = String(record.type ?? '').trim();
-      const workout = SPORT_TYPES[typeCode] ?? `Workout ${typeCode || 'session'}`;
+      const workout = SPORT_TYPES[typeCode] ?? GENERIC_WORKOUT;
       events.push(
         makeEvent(
           'zepp',

@@ -46,6 +46,7 @@ export interface AiStats {
 
 export interface GithubStats {
   commits: number;
+  totalContributions: number;
   pullRequests: number;
   events: number;
   topRepositories: RankedItem[];
@@ -68,6 +69,7 @@ export interface ScreentimeStats {
 export interface FitnessStats {
   gymVisits: number;
   workouts: number;
+  mergedGymSessions: number;
   totalSteps: number;
   averageSleepHours: number;
   sleepNights: number;
@@ -250,6 +252,54 @@ function isLateNight(date: Date): boolean {
   return date.getHours() >= 23 || date.getHours() < 5;
 }
 
+const GYM_WORKOUT_TITLE = /^(strength training|gym \/ indoor training)$/i;
+
+function isGymWorkout(event: UnifiedEvent): boolean {
+  return metaString(event, 'source') === 'zepp-sport' && GYM_WORKOUT_TITLE.test(event.title.trim());
+}
+
+/**
+ * A FitX check-in and a Zepp strength/gym workout on the same calendar date
+ * describe one visit to the gym. Merge them so the story never double-counts
+ * the session, while keeping the most descriptive label for the rankings.
+ */
+function mergeGymSessions(
+  fitxEvents: UnifiedEvent[],
+  zeppWorkouts: UnifiedEvent[],
+): { sessions: UnifiedEvent[]; mergedCount: number } {
+  const gymWorkouts = zeppWorkouts.filter(isGymWorkout);
+  const byDate = new Map<string, UnifiedEvent[]>();
+  for (const workout of gymWorkouts) {
+    const key = keyFromIso(workout.timestamp);
+    if (key) byDate.set(key, [...(byDate.get(key) ?? []), workout]);
+  }
+
+  const claimed = new Set<string>();
+  const sessions: UnifiedEvent[] = [];
+  for (const visit of fitxEvents) {
+    const key = keyFromIso(visit.timestamp);
+    const match = key ? (byDate.get(key) ?? []).find((workout) => !claimed.has(workout.id)) : undefined;
+    if (!match) {
+      sessions.push(visit);
+      continue;
+    }
+    claimed.add(match.id);
+    sessions.push({
+      ...visit,
+      id: `${visit.id}-combined-${match.id}`,
+      title: `FitX + ${match.title}`,
+      subtitle: `${visit.subtitle ?? 'FitX visit'} · ${match.subtitle ?? match.title}`,
+      durationSec: (visit.durationSec ?? 0) + (match.durationSec ?? 0),
+      value: (visit.value ?? 0) + (match.value ?? 0),
+      meta: { ...visit.meta, ...match.meta, source: 'fitx+zepp', merged: true },
+    });
+  }
+  for (const workout of zeppWorkouts) {
+    if (!claimed.has(workout.id)) sessions.push(workout);
+  }
+  return { sessions, mergedCount: claimed.size };
+}
+
 export function computeAnalytics(input: UnifiedEvent[]): Analytics {
   const validEvents = input.filter((event) => isDate(event.timestamp));
   const years = new Map<number, number>();
@@ -391,6 +441,7 @@ export function computeAnalytics(input: UnifiedEvent[]): Analytics {
   const github: GithubStats | undefined = githubEvents.length
     ? {
         commits,
+        totalContributions: githubEvents.length,
         pullRequests,
         events: githubEvents.length,
         topRepositories: topRanked(repoMap, 5, 'events'),
@@ -426,7 +477,7 @@ export function computeAnalytics(input: UnifiedEvent[]): Analytics {
   const fitxEvents = bySource('fitx');
   const zeppEvents = bySource('zepp');
   const zeppWorkouts = zeppEvents.filter((event) => metaString(event, 'source') === 'zepp-sport');
-  const trainingEvents = [...fitxEvents, ...zeppWorkouts];
+  const { sessions: trainingEvents, mergedCount: mergedGymSessions } = mergeGymSessions(fitxEvents, zeppWorkouts);
   const sleepEvents = zeppEvents.filter((event) => event.category === 'sleep' && (event.durationSec ?? 0) > 0);
   const stepEvents = zeppEvents.filter((event) => metaString(event, 'source') === 'zepp-activity');
   const workoutTypeMap = new Map<string, number>();
@@ -436,6 +487,7 @@ export function computeAnalytics(input: UnifiedEvent[]): Analytics {
       ? {
           gymVisits: fitxEvents.length,
           workouts: trainingEvents.length,
+          mergedGymSessions,
           totalSteps: Math.round(stepEvents.reduce((total, event) => total + (event.value ?? metaNumber(event, 'steps')), 0)),
           averageSleepHours: rounded(average(sleepEvents.map((event) => (event.durationSec ?? 0) / 3600))),
           sleepNights: sleepEvents.length,

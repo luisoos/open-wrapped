@@ -260,15 +260,6 @@ export function WrappedPlayer({ events, onRestart }: WrappedPlayerProps) {
               <span className="hidden sm:inline">Save PNG</span>
             </button>
 
-            <div
-              data-capture-hide="true"
-              className="absolute inset-x-0 bottom-0 z-20 flex items-center justify-center gap-2 pb-3 pt-6 text-[8px] font-bold uppercase tracking-[0.18em] text-white/30"
-              style={{ background: 'linear-gradient(to top, rgba(0,0,0,.35), transparent)' }}
-            >
-              <span>hold to pause</span>
-              <span aria-hidden>·</span>
-              <span>tap sides to move</span>
-            </div>
           </div>
         </div>
 

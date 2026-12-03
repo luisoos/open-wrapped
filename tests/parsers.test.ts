@@ -31,6 +31,7 @@ const FIXTURES = [
   'github_issue_events.sample.json',
   'github_issue_comments.sample.json',
   'github_commit_comments.sample.json',
+  'github_commits.sample.json',
 ];
 
 describe('fixture ground truth', () => {
@@ -134,11 +135,16 @@ describe('gemini adapter', () => {
 describe('screentime adapter', () => {
   it('maps bundle ids, devices and durations', () => {
     const result = parseScreentime(fixture('screentime.sample.csv'));
-    expect(result?.events.length).toBe(3);
+    expect(result?.events).toHaveLength(2);
     expect(result?.events[0]).toMatchObject({
-      title: 'Firefox',
-      durationSec: 4,
-      meta: { device: 'Mac', bundleId: 'org.mozilla.firefox' },
+      title: 'VS Code',
+      durationSec: 2700,
+      meta: { device: 'Mac', bundleId: 'com.microsoft.VSCode' },
+    });
+    expect(result?.events[1]).toMatchObject({
+      title: 'Safari',
+      durationSec: 900,
+      meta: { device: 'iPhone', bundleId: 'com.apple.Safari' },
     });
   });
 
@@ -152,26 +158,58 @@ describe('screentime adapter', () => {
 describe('zepp adapter', () => {
   it('extracts workout type, calories and duration', () => {
     const result = parseZepp(fixture('amazfit_sport.sample.csv'));
-    expect(result?.events[0]).toMatchObject({ title: 'Running', durationSec: 3060 });
-    expect(result?.events[0]?.meta?.calories).toBe(349);
+    expect(result?.events).toHaveLength(2);
+    expect(result?.events[0]).toMatchObject({ title: 'Strength Training', durationSec: 3600 });
+    expect(result?.events[0]?.meta?.calories).toBe(340);
+    expect(result?.events[1]).toMatchObject({ title: 'Running', durationSec: 1800, meta: { calories: 310 } });
   });
 
   it('converts sleep phase minutes into seconds', () => {
     const result = parseZepp(fixture('amazfit_sleep.sample.csv'));
     const sleep = result?.events.find((event) => event.category === 'sleep');
-    expect(sleep?.durationSec).toBe((129 + 380 + 34 + 75) * 60);
+    expect(sleep?.durationSec).toBe((95 + 280 + 12 + 85) * 60);
   });
 
   it('extracts daily steps', () => {
     const result = parseZepp(fixture('amazfit_activity.sample.csv'));
-    expect(result?.events[0]).toMatchObject({ title: 'Daily steps', value: 2629 });
+    expect(result?.events[0]).toMatchObject({ title: 'Daily steps', value: 8420 });
+  });
+
+  it('maps numeric sport ids to readable workouts with a clean fallback', () => {
+    const content = [
+      'sporttime(s),type,calories(kcal),starttime',
+      '1800,223,400,2026-05-01 18:00:00',
+      '1800,1,400,2026-05-02 18:00:00',
+      '1800,6,400,2026-05-03 18:00:00',
+      '1800,7,400,2026-05-04 18:00:00',
+      '1800,8,400,2026-05-05 18:00:00',
+      '1800,9,400,2026-05-06 18:00:00',
+      '1800,10,400,2026-05-07 18:00:00',
+      '1800,16,400,2026-05-08 18:00:00',
+      '1800,52,400,2026-05-09 18:00:00',
+      '1800,999,400,2026-05-10 18:00:00',
+    ].join('\n');
+    const result = parseZepp({ filename: 'sport.csv', content });
+    expect(result?.events.map((event) => event.title)).toEqual([
+      'Gym / Indoor Training',
+      'Outdoor Running',
+      'Running',
+      'Walking',
+      'Indoor Walking',
+      'Outdoor Cycling',
+      'Indoor Cycling',
+      'Freestyle Training',
+      'Strength Training',
+      'General Workout',
+    ]);
   });
 });
 
 describe('fitx adapter', () => {
   it('parses the German Datum/Start/Ende/Studio schema', async () => {
     const result = await parseFitx(fixture('fitx.sample.csv'));
-    expect(result?.events[0]).toMatchObject({ title: 'FitX Witten-Mitte', durationSec: 54 * 60 });
+    expect(result?.events).toHaveLength(2);
+    expect(result?.events[0]).toMatchObject({ title: 'FitX Musterstadt-Nord', durationSec: 85 * 60 });
   });
 
   it('defaults check-in-only text exports to one hour', async () => {
@@ -188,10 +226,48 @@ describe('fitx adapter', () => {
 describe('github adapter', () => {
   it('parses account export files from the fixtures', () => {
     const prs = parseGithub(fixture('github_pull_requests.sample.json'));
-    expect(prs?.events[0]?.meta).toMatchObject({ prs: 1, repo: 'NetSpeed' });
+    expect(prs?.events[0]?.meta).toMatchObject({ prs: 1, repo: 'sample-app' });
+    expect(prs?.events[0]?.title).toContain('feat: add initial parser');
 
     const comments = parseGithub(fixture('github_commit_comments.sample.json'));
-    expect(comments?.events[0]?.meta?.repo).toBe('old-website');
+    expect(comments?.events[0]?.meta?.repo).toBe('sample-app');
+    expect(comments?.events[0]?.title).toContain('Nice cleanup.');
+  });
+
+  it('parses extracted commit exports with accurate repo and commit metadata', () => {
+    const result = parseGithub(fixture('github_commits.sample.json'));
+    expect(result?.events).toHaveLength(1);
+    expect(result?.events[0]).toMatchObject({
+      title: 'Commit: feat: initial commit',
+      subtitle: 'demo-user/sample-app',
+      meta: {
+        kind: 'commit',
+        repo: 'demo-user/sample-app',
+        commits: 1,
+        sha: '1111111111111111111111111111111111111111',
+        author: 'Demo User',
+      },
+    });
+    expect(result?.events[0]?.timestamp).toBe('2026-03-12T13:00:00.000Z');
+  });
+
+  it('parses release and discussion split exports', () => {
+    const releases = parseGithub({
+      filename: 'releases_2026.json',
+      content: JSON.stringify([
+        { type: 'release', repository: 'https://github.com/acme/app', tag_name: 'v2.0.0', created_at: '2026-02-01T10:00:00Z' },
+      ]),
+    });
+    const discussions = parseGithub({
+      filename: 'discussions_2026.json',
+      content: JSON.stringify([
+        { type: 'discussion', url: 'https://github.com/acme/app/discussions/12', title: 'Roadmap', created_at: '2026-02-02T10:00:00Z' },
+      ]),
+    });
+    expect(releases?.events[0]).toMatchObject({ subtitle: 'app', meta: { eventType: 'release' } });
+    expect(releases?.events[0]?.title).toContain('v2.0.0');
+    expect(discussions?.events[0]).toMatchObject({ subtitle: 'app', meta: { eventType: 'discussion' } });
+    expect(discussions?.events[0]?.title).toContain('Roadmap');
   });
 
   it('extracts commit counts from REST push events', () => {

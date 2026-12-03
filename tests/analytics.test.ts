@@ -103,6 +103,15 @@ describe('per-source stats', () => {
     expect(analytics.github?.favoriteHour).toBe(10);
   });
 
+  it('falls back to total contributions when no commits are present', () => {
+    const analytics = computeAnalytics([
+      event('github', 'coding', localIso(2026, 4, 1, 10), 'Starred a repo', { meta: { commits: 0, prs: 0 } }),
+      event('github', 'coding', localIso(2026, 4, 2, 10), 'Opened a discussion', { meta: { commits: 0, prs: 0 } }),
+    ]);
+    expect(analytics.github?.commits).toBe(0);
+    expect(analytics.github?.totalContributions).toBe(2);
+  });
+
   it('splits screen time between Mac and iPhone and ranks apps', () => {
     const analytics = computeAnalytics([
       event('screentime', 'screentime', localIso(2026, 5, 1, 10), 'VS Code', { durationSec: 3600, meta: { device: 'Mac', bundleId: 'com.microsoft.VSCode' } }),
@@ -131,6 +140,29 @@ describe('per-source stats', () => {
       sleepNights: 2,
     });
     expect(analytics.fitness?.favoriteTrainingWeekday).toBe('Tuesday');
+  });
+
+  it('merges FitX and Zepp gym sessions on the same calendar date', () => {
+    const analytics = computeAnalytics([
+      event('fitx', 'fitness', localIso(2026, 7, 6, 18), 'FitX Witten', { durationSec: 3600, meta: { source: 'fitx' } }),
+      event('zepp', 'fitness', localIso(2026, 7, 6, 19), 'Strength Training', {
+        durationSec: 2700,
+        meta: { source: 'zepp-sport', typeCode: '52' },
+      }),
+      event('zepp', 'fitness', localIso(2026, 7, 8, 19), 'Outdoor Running', {
+        durationSec: 1800,
+        meta: { source: 'zepp-sport', typeCode: '1' },
+      }),
+    ]);
+    expect(analytics.fitness).toMatchObject({
+      gymVisits: 1,
+      workouts: 2,
+      mergedGymSessions: 1,
+    });
+    expect(analytics.fitness?.workoutTypes.map((item) => item.label)).toEqual([
+      'FitX + Strength Training',
+      'Outdoor Running',
+    ]);
   });
 });
 

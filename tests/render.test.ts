@@ -7,6 +7,7 @@ import { SlideContent } from '../src/components/StorySlides';
 import { WrappedPlayer } from '../src/components/WrappedPlayer';
 import { demoEvents } from '../src/data/demoDataset';
 import { buildStory } from '../src/lib/story';
+import type { UnifiedEvent } from '../src/types/events';
 
 describe('UI smoke rendering', () => {
   it('renders the private landing experience', () => {
@@ -39,5 +40,26 @@ describe('UI smoke rendering', () => {
       const html = renderToString(createElement(SlideContent, { slide, analytics }));
       expect(html).toContain('local-wrapped');
     }
+  });
+
+  it('pins slide footers below a scrollable body and falls back to total contributions', () => {
+    const events: UnifiedEvent[] = [
+      {
+        id: 'test-github-star',
+        source: 'github',
+        category: 'coding',
+        timestamp: new Date(2026, 0, 5, 10).toISOString(),
+        title: 'Starred a repository',
+        meta: { repo: 'demo-user/sample-app', commits: 0, prs: 0 },
+      },
+    ];
+    const analytics = computeAnalytics(events);
+    const slide = buildStory(analytics).find((item) => item.kind === 'github');
+    if (!slide) throw new Error('Expected a GitHub slide');
+    const html = renderToString(createElement(SlideContent, { slide, analytics }));
+    expect(html).toContain('story-scroll');
+    expect(html).toContain('Total Contributions');
+    expect(html).toContain('hold to pause');
+    expect(html).not.toContain('absolute inset-x-0 bottom-0');
   });
 });
