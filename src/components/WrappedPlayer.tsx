@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { toPng } from 'html-to-image';
-import { ChevronLeft, ChevronRight, Download, Loader2, Pause, Play, RotateCcw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Loader2, Pause, Play, RotateCcw, Upload } from 'lucide-react';
 import { computeAnalytics } from '../analytics/engine';
 import { buildStory } from '../lib/story';
-import type { UnifiedEvent } from '../types/events';
+import type { ParseFileResult, UnifiedEvent } from '../types/events';
 import { SlideContent } from './StorySlides';
+import { UploadDialog } from './UploadDialog';
 
 const SLIDE_DURATION_MS = 7000;
 
 interface WrappedPlayerProps {
   events: UnifiedEvent[];
+  isDemo?: boolean;
   onRestart: () => void;
+  onComplete?: (events: UnifiedEvent[], results: ParseFileResult[]) => void;
 }
 
 const slideVariants = {
@@ -34,7 +37,7 @@ const slideVariants = {
   }),
 };
 
-export function WrappedPlayer({ events, onRestart }: WrappedPlayerProps) {
+export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }: WrappedPlayerProps) {
   const analytics = useMemo(() => computeAnalytics(events), [events]);
   const slides = useMemo(() => buildStory(analytics), [analytics]);
   const [index, setIndex] = useState(0);
@@ -43,6 +46,7 @@ export function WrappedPlayer({ events, onRestart }: WrappedPlayerProps) {
   const [progress, setProgress] = useState(0);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [uploadOpen, setUploadOpen] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const pausedRef = useRef(false);
   const holdRef = useRef(false);
@@ -187,6 +191,26 @@ export function WrappedPlayer({ events, onRestart }: WrappedPlayerProps) {
           })}
         </div>
 
+        {isDemo ? (
+          <div className="mt-2 flex shrink-0 items-center justify-between gap-2 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1.5">
+            <p className="min-w-0 truncate text-[9px] font-medium tracking-[-0.01em] text-white/55">
+              <span className="font-bold uppercase tracking-[0.14em] text-amber-200/80">Demo</span>
+              <span className="mx-1.5 text-white/20">·</span>
+              Synthetic sample year — no files uploaded
+            </p>
+            {onComplete ? (
+              <button
+                type="button"
+                onClick={() => setUploadOpen(true)}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#FAFAFA] px-2.5 py-1 text-[9px] font-semibold text-[#09090B] transition hover:bg-white active:scale-[0.99]"
+              >
+                <Upload size={11} />
+                Try yourself
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+
         <div
           className="relative mt-2.5 min-h-0 flex-1 select-none overflow-hidden border border-white/10 shadow-[0_32px_90px_rgba(0,0,0,0.55)] sm:rounded-[2rem]"
           onPointerDown={() => {
@@ -248,19 +272,20 @@ export function WrappedPlayer({ events, onRestart }: WrappedPlayerProps) {
               className="absolute inset-y-0 right-0 z-20 w-[18%] cursor-e-resize bg-transparent focus:outline-none focus-visible:bg-white/10"
             />
 
-            <button
-              type="button"
-              data-capture-hide="true"
-              onClick={exportPng}
-              disabled={exporting}
-              aria-label="Save slide as PNG"
-              className="absolute right-3 top-3 z-30 inline-flex h-8 items-center gap-1.5 rounded-full border border-white/15 bg-black/35 px-2.5 text-[9px] font-bold uppercase tracking-[0.14em] text-white/75 backdrop-blur-md transition hover:bg-black/55 hover:text-white disabled:opacity-60"
-            >
-              {exporting ? <Loader2 size={12} className="animate-spin" /> : <Download size={12} />}
-              <span className="hidden sm:inline">Save PNG</span>
-            </button>
-
           </div>
+        </div>
+
+        <div className="mt-3 flex justify-center">
+          <button
+            type="button"
+            onClick={exportPng}
+            disabled={exporting}
+            aria-label="Save slide as PNG"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-white/60 transition hover:bg-white/10 hover:text-white disabled:opacity-50 active:scale-[0.99]"
+          >
+            {exporting ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
+            <span className="hidden sm:inline">Save PNG</span>
+          </button>
         </div>
 
         <div className="relative z-20 mt-2 flex shrink-0 items-center justify-between gap-2 px-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
@@ -292,17 +317,19 @@ export function WrappedPlayer({ events, onRestart }: WrappedPlayerProps) {
               <ChevronRight size={17} />
             </button>
           </div>
-          <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-white/35">
-            {String(index + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
-          </span>
-          <button
-            type="button"
-            onClick={onRestart}
-            className="flex h-9 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 text-[9px] font-bold uppercase tracking-[0.14em] text-white/60 transition hover:bg-white/10 hover:text-white"
-          >
-            <RotateCcw size={12} />
-            Start over
-          </button>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="hidden text-[9px] font-bold uppercase tracking-[0.18em] text-white/35 tabular-nums sm:inline">
+              {String(index + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
+            </span>
+            <button
+              type="button"
+              onClick={onRestart}
+              className="flex h-9 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 text-[9px] font-bold uppercase tracking-[0.14em] text-white/60 transition hover:bg-white/10 hover:text-white"
+            >
+              <RotateCcw size={12} />
+              <span className="hidden sm:inline">Start over</span>
+            </button>
+          </div>
         </div>
         {exportError ? (
           <p className="absolute bottom-14 left-1/2 z-30 -translate-x-1/2 rounded-full border border-rose-400/30 bg-rose-500/15 px-3 py-1.5 text-[10px] text-rose-200">
@@ -310,6 +337,17 @@ export function WrappedPlayer({ events, onRestart }: WrappedPlayerProps) {
           </p>
         ) : null}
       </div>
+
+      {onComplete ? (
+        <UploadDialog
+          open={uploadOpen}
+          onClose={() => setUploadOpen(false)}
+          onComplete={(nextEvents, nextResults) => {
+            setUploadOpen(false);
+            onComplete(nextEvents, nextResults);
+          }}
+        />
+      ) : null}
     </main>
   );
 }
