@@ -16,9 +16,9 @@ No account. No backend. No upload. No network requests.
 
 ## Preview
 
-| Wrapped story | Deep stats | Year in review |
-| :---: | :---: | :---: |
-| <img src="public/screenshots/preview-01.png" width="260" alt="local-wrapped story slide" /> | <img src="public/screenshots/preview-02.png" width="260" alt="local-wrapped source analytics slide" /> | <img src="public/screenshots/preview-03.png" width="260" alt="local-wrapped year in review card" /> |
+| Wrapped story | Source analytics | Cross-domain insights | Year in review |
+| :---: | :---: | :---: | :---: |
+| <img src="public/screenshots/preview-01.png" width="260" alt="local-wrapped story slide" /> | <img src="public/screenshots/preview-02.png" width="260" alt="local-wrapped source analytics slide" /> | <img src="public/screenshots/preview-04.png" width="260" alt="local-wrapped cross-domain insights slide" /> | <img src="public/screenshots/preview-03.png" width="260" alt="local-wrapped year in review card" /> |
 
 All previews are standardized to a 9:16 aspect ratio at 900 × 1600 px.
 
@@ -55,17 +55,18 @@ All insights are plain TypeScript. No LLM touches your data.
 
 `local-wrapped` is a static single-page app. There is no server component and no telemetry.
 
-- **Zero network requests** — the Content Security Policy includes `connect-src 'none';`, so the app cannot call an API even by accident.
+- **Zero network requests** — the Content Security Policy includes `connect-src 'none';`, so the app cannot call an API even by accident. The only exception to the "no CDN" rule is the user-selected Google Fonts stylesheet (`fonts.googleapis.com` → `fonts.gstatic.com`), explicitly allowed in the CSP.
 - **Web Worker RAM execution** — ZIP/TAR extraction (`jszip` + `DecompressionStream`), PDF parsing (`pdfjs-dist`), CSV/JSON parsing and analytics all run inside a dedicated worker. The UI thread stays responsive on large exports.
-- **Local-only files** — selected files are read into the current tab, parsed in worker memory, and discarded when you leave. Nothing is persisted or transmitted.
-- **No external assets** — system font stacks only; no font CDNs, analytics scripts or remote images.
+- **Local-only files** — selected files are read into the current tab, parsed in worker memory, and discarded when you leave. Nothing is persisted or transmitted, except your theme/font choice which is stored in `localStorage` on your device.
+- **Themes & fonts** — a theme switcher (light/dark mode) and Google Fonts selection (Bricolage Grotesque, Schibsted Grotesk, system UI) live above the launcher and story player. Your choice persists in `localStorage` and is applied with normal font weight for body text (95%), reserving bold weights for display headlines.
 
 The CSP in [`index.html`](./index.html):
 
 ```html
 default-src 'self';
 script-src 'self';
-style-src 'self' 'unsafe-inline';
+style-src 'self' 'unsafe-inline' fonts.googleapis.com;
+font-src 'self' fonts.gstatic.com;
 img-src 'self' data: blob:;
 worker-src 'self' blob:;
 connect-src 'none';

@@ -4,6 +4,7 @@ import { toPng } from 'html-to-image';
 import { ChevronLeft, ChevronRight, Download, Loader2, Pause, Play, RotateCcw, Upload } from 'lucide-react';
 import { computeAnalytics } from '../analytics/engine';
 import { buildStory } from '../lib/story';
+import { loadPrefs } from '../lib/theme';
 import type { ParseFileResult, UnifiedEvent } from '../types/events';
 import { SlideContent } from './StorySlides';
 import { UploadDialog } from './UploadDialog';
@@ -135,7 +136,7 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
       const dataUrl = await toPng(cardRef.current, {
         pixelRatio: 2,
         cacheBust: true,
-        backgroundColor: '#09090B',
+        backgroundColor: loadPrefs().mode === 'light' ? '#ffffff' : '#09090B',
         skipFonts: true,
         filter: (node) => !(node instanceof HTMLElement && node.dataset.captureHide === 'true'),
       });
@@ -155,7 +156,7 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
   };
 
   return (
-    <main className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[#09090B] text-white">
+    <main className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[var(--lw-bg)] text-[var(--lw-text)]">
       <div
         className="pointer-events-none absolute inset-0 opacity-70 transition-[background] duration-700"
         style={{
@@ -180,7 +181,7 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
                 type="button"
                 aria-label={`Go to slide ${barIndex + 1}`}
                 onClick={() => goTo(barIndex)}
-                className="group relative h-1 flex-1 overflow-hidden rounded-full bg-white/15"
+                className="group relative h-1 flex-1 overflow-hidden rounded-full bg-[var(--lw-surface-strong)]"
               >
                 <span
                   className="absolute inset-y-0 left-0 rounded-full"
@@ -192,17 +193,17 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
         </div>
 
         {isDemo ? (
-          <div className="mt-2 flex shrink-0 items-center justify-between gap-2 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1.5">
-            <p className="min-w-0 truncate text-[9px] font-medium tracking-[-0.01em] text-white/55">
+          <div className="mt-2 flex shrink-0 items-center justify-between gap-2 rounded-full border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] px-2.5 py-1.5">
+            <p className="min-w-0 truncate text-[9px] font-medium tracking-[-0.01em] text-[var(--lw-text)]/55">
               <span className="font-bold uppercase tracking-[0.14em] text-amber-200/80">Demo</span>
-              <span className="mx-1.5 text-white/20">·</span>
+              <span className="mx-1.5 text-[var(--lw-text)]/20">·</span>
               Synthetic sample year — no files uploaded
             </p>
             {onComplete ? (
               <button
                 type="button"
                 onClick={() => setUploadOpen(true)}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#FAFAFA] px-2.5 py-1 text-[9px] font-semibold text-[#09090B] transition hover:bg-white active:scale-[0.99]"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--lw-bg-secondary)] px-2.5 py-1 text-[9px] font-semibold text-[var(--lw-inverse)] transition hover:bg-white active:scale-[0.99]"
               >
                 <Upload size={11} />
                 Try yourself
@@ -212,7 +213,7 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
         ) : null}
 
         <div
-          className="relative mt-2.5 min-h-0 flex-1 select-none overflow-hidden border border-white/10 shadow-[0_32px_90px_rgba(0,0,0,0.55)] sm:rounded-[2rem]"
+          className="relative mt-2.5 min-h-0 flex-1 select-none overflow-hidden border border-[var(--lw-border)] shadow-[var(--lw-shadow-strong)] sm:rounded-[2rem]"
           onPointerDown={() => {
             holdRef.current = true;
           }}
@@ -222,7 +223,7 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
         >
           <div
             ref={cardRef}
-            className="relative h-full w-full overflow-hidden bg-[#0b0b0e] sm:rounded-[2rem]"
+            className="relative h-full w-full overflow-hidden bg-[var(--lw-surface)] sm:rounded-[2rem]"
             style={{ background: slide.theme.background }}
           >
             <div
@@ -263,13 +264,13 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
               type="button"
               onClick={goPrev}
               aria-label="Previous slide"
-              className="absolute inset-y-0 left-0 z-20 w-[18%] cursor-w-resize bg-transparent focus:outline-none focus-visible:bg-white/10"
+              className="absolute inset-y-0 left-0 z-20 w-[18%] cursor-w-resize bg-transparent focus:outline-none focus-visible:bg-[var(--lw-surface-strong)]"
             />
             <button
               type="button"
               onClick={goNext}
               aria-label="Next slide"
-              className="absolute inset-y-0 right-0 z-20 w-[18%] cursor-e-resize bg-transparent focus:outline-none focus-visible:bg-white/10"
+              className="absolute inset-y-0 right-0 z-20 w-[18%] cursor-e-resize bg-transparent focus:outline-none focus-visible:bg-[var(--lw-surface-strong)]"
             />
 
           </div>
@@ -281,7 +282,7 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
             onClick={exportPng}
             disabled={exporting}
             aria-label="Save slide as PNG"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-white/60 transition hover:bg-white/10 hover:text-white disabled:opacity-50 active:scale-[0.99]"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] px-4 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--lw-text)]/60 transition hover:bg-[var(--lw-surface-strong)] hover:text-[var(--lw-text)] disabled:opacity-50 active:scale-[0.99]"
           >
             {exporting ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
             <span className="hidden sm:inline">Save PNG</span>
@@ -295,7 +296,7 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
               onClick={goPrev}
               disabled={index === 0}
               aria-label="Previous slide"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/65 transition hover:bg-white/10 hover:text-white disabled:opacity-30"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] text-[var(--lw-text)]/65 transition hover:bg-[var(--lw-surface-strong)] hover:text-[var(--lw-text)] disabled:opacity-30"
             >
               <ChevronLeft size={17} />
             </button>
@@ -303,7 +304,7 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
               type="button"
               onClick={togglePause}
               aria-label={paused ? 'Resume story' : 'Pause story'}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/65 transition hover:bg-white/10 hover:text-white"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] text-[var(--lw-text)]/65 transition hover:bg-[var(--lw-surface-strong)] hover:text-[var(--lw-text)]"
             >
               {paused ? <Play size={15} /> : <Pause size={15} />}
             </button>
@@ -312,19 +313,19 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
               onClick={goNext}
               disabled={index === slides.length - 1}
               aria-label="Next slide"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/65 transition hover:bg-white/10 hover:text-white disabled:opacity-30"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] text-[var(--lw-text)]/65 transition hover:bg-[var(--lw-surface-strong)] hover:text-[var(--lw-text)] disabled:opacity-30"
             >
               <ChevronRight size={17} />
             </button>
           </div>
           <div className="flex min-w-0 items-center gap-1.5">
-            <span className="hidden text-[9px] font-bold uppercase tracking-[0.18em] text-white/35 tabular-nums sm:inline">
+            <span className="hidden text-[9px] font-bold uppercase tracking-[0.18em] text-[var(--lw-text)]/35 tabular-nums sm:inline">
               {String(index + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
             </span>
             <button
               type="button"
               onClick={onRestart}
-              className="flex h-9 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 text-[9px] font-bold uppercase tracking-[0.14em] text-white/60 transition hover:bg-white/10 hover:text-white"
+              className="flex h-9 items-center gap-1.5 rounded-full border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] px-3 text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--lw-text)]/60 transition hover:bg-[var(--lw-surface-strong)] hover:text-[var(--lw-text)]"
             >
               <RotateCcw size={12} />
               <span className="hidden sm:inline">Start over</span>

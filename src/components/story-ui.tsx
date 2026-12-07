@@ -92,10 +92,10 @@ export function BigMetric({
 }) {
   return (
     <Reveal>
-      <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-white/50">{label}</p>
+      <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-[var(--lw-text)]/50">{label}</p>
       <div className={`font-display mt-1 flex items-baseline gap-1.5 font-black leading-none ${size}`} style={{ color: accent }}>
         <CountUpInline value={value} decimals={decimals} />
-        {suffix ? <span className="text-[0.34em] font-bold uppercase tracking-[0.12em] text-white/45">{suffix}</span> : null}
+        {suffix ? <span className="text-[0.34em] font-bold uppercase tracking-[0.12em] text-[var(--lw-text)]/45">{suffix}</span> : null}
       </div>
     </Reveal>
   );
@@ -119,12 +119,12 @@ export function StatTile({
   className?: string;
 }) {
   return (
-    <Reveal className={`rounded-2xl border border-white/10 bg-white/[0.055] px-3 py-3 ${className}`}>
-      <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-white/40">{label}</p>
+    <Reveal className={`rounded-2xl border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] px-3 py-3 ${className}`}>
+      <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[var(--lw-text)]/40">{label}</p>
       <p className="mt-1.5 text-xl font-black leading-none" style={accent ? { color: accent } : undefined}>
         {value}
       </p>
-      {detail ? <p className="mt-1.5 text-[10px] leading-tight text-white/50">{detail}</p> : null}
+      {detail ? <p className="mt-1.5 text-[10px] leading-tight text-[var(--lw-text)]/50">{detail}</p> : null}
     </Reveal>
   );
 }
@@ -146,17 +146,17 @@ export function RankList({
       {items.map((item, index) => (
         <Reveal
           key={`${item.label}-${index}`}
-          className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.055] px-2.5 py-2"
+          className="flex items-center gap-2.5 rounded-xl border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] px-2.5 py-2"
         >
           <span
             className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[9px] font-black tabular-nums"
-            style={{ backgroundColor: index === 0 ? accent : 'rgba(255,255,255,0.08)', color: index === 0 ? '#09090B' : 'rgba(255,255,255,0.55)' }}
+            style={{ backgroundColor: index === 0 ? accent : 'var(--lw-surface-strong)', color: index === 0 ? '#09090B' : 'var(--lw-text-soft)' }}
           >
             {String(index + 1).padStart(2, '0')}
           </span>
           <div className="min-w-0 flex-1">
-            <p className={`truncate font-semibold text-white/90 ${compact ? 'text-[11px]' : 'text-xs'}`}>{item.label}</p>
-            <div className="mt-1 h-1 overflow-hidden rounded-full bg-white/10">
+            <p className={`truncate font-semibold text-[var(--lw-text)]/90 ${compact ? 'text-[11px]' : 'text-xs'}`}>{item.label}</p>
+            <div className="mt-1 h-1 overflow-hidden rounded-full bg-[var(--lw-surface-strong)]">
               <motion.div
                 initial={{ width: 0 }}
                 animate={{ width: `${safePercent((item.value / max) * 100)}%` }}
@@ -166,7 +166,7 @@ export function RankList({
               />
             </div>
           </div>
-          <span className="shrink-0 text-[9px] font-semibold tabular-nums text-white/45">{rankValue(item.value, item.unit ?? unit)}</span>
+          <span className="shrink-0 text-[9px] font-semibold tabular-nums text-[var(--lw-text)]/45">{rankValue(item.value, item.unit ?? unit)}</span>
         </Reveal>
       ))}
     </div>
@@ -193,7 +193,7 @@ export function CircadianChart({ values, accent }: { values: number[]; accent: s
           </div>
         ))}
       </div>
-      <div className="mt-1.5 flex justify-between text-[8px] font-bold uppercase tracking-[0.12em] text-white/35">
+      <div className="mt-1.5 flex justify-between text-[8px] font-bold uppercase tracking-[0.12em] text-[var(--lw-text)]/35">
         <span>12a</span>
         <span>6a</span>
         <span>12p</span>
@@ -212,7 +212,7 @@ export function WeekBars({ values, accent }: { values: number[]; accent: string 
       <div className="flex items-end gap-1.5">
         {values.map((value, index) => (
           <div key={`${labels[index]}-${index}`} className="flex flex-1 flex-col items-center gap-1">
-            <div className="flex h-12 w-full items-end overflow-hidden rounded-md bg-white/[0.06]">
+            <div className="flex h-12 w-full items-end overflow-hidden rounded-md bg-[var(--lw-surface-strong)]">
               <motion.div
                 initial={{ height: 0 }}
                 animate={{ height: `${Math.max(5, (value / max) * 100)}%` }}
@@ -221,7 +221,7 @@ export function WeekBars({ values, accent }: { values: number[]; accent: string 
                 style={{ backgroundColor: accent, opacity: value === 0 ? 0.25 : 1 }}
               />
             </div>
-            <span className="text-[8px] font-bold text-white/35">{labels[index]}</span>
+            <span className="text-[8px] font-bold text-[var(--lw-text)]/35">{labels[index]}</span>
           </div>
         ))}
       </div>
@@ -256,7 +256,7 @@ export function SplitBar({
           {rightLabel} · {formatNumber(100 - leftPercent)}%
         </span>
       </div>
-      <div className="mt-2 flex h-3 overflow-hidden rounded-full bg-white/10">
+      <div className="mt-2 flex h-3 overflow-hidden rounded-full bg-[var(--lw-surface-strong)]">
         <motion.div
           initial={{ width: 0 }}
           animate={{ width: `${leftPercent}%` }}

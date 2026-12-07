@@ -3,9 +3,41 @@
 @tailwind utilities;
 
 :root {
+  color-scheme: light;
+  /* Light theme — editorial paper palette */
+  --lw-bg: #ffffff;
+  --lw-bg-secondary: #f7f7f9;
+  --lw-surface: #f3f3f5;
+  --lw-surface-strong: #e9e9ed;
+  --lw-text: #0f0f10;
+  --lw-text-muted: #6b6b70;
+  --lw-text-soft: #9a9aa0;
+  --lw-inverse: #09090b;
+  --lw-border: rgba(15, 15, 16, 0.10);
+  --lw-border-soft: rgba(15, 15, 16, 0.06);
+  --lw-glass: rgba(255, 255, 255, 0.75);
+  --lw-shadow: 0 24px 72px -24px rgba(2, 4, 6, 0.10);
+  --lw-shadow-strong: 0 32px 96px rgba(2, 4, 6, 0.08);
+  --lw-rule: rgba(15, 15, 16, 0.08);
+}
+
+[data-theme='dark'] {
   color-scheme: dark;
-  font-family: theme('fontFamily.sans');
-  background: #09090b;
+  /* Dark theme — Spotify Wrapped editorial */
+  --lw-bg: #09090b;
+  --lw-bg-secondary: #0a0a0d;
+  --lw-surface: #0e0e11;
+  --lw-surface-strong: #121216;
+  --lw-text: #fafafa;
+  --lw-text-muted: #a1a1aa;
+  --lw-text-soft: #4d4d55;
+  --lw-inverse: #fafafa;
+  --lw-border: rgba(255, 255, 255, 0.10);
+  --lw-border-soft: rgba(255, 255, 255, 0.06);
+  --lw-glass: rgba(255, 255, 255, 0.09);
+  --lw-shadow: 0 28px 90px -36px rgba(0, 0, 0, 0.95);
+  --lw-shadow-strong: 0 32px 90px rgba(0, 0, 0, 0.70);
+  --lw-rule: rgba(255, 255, 255, 0.06);
 }
 
 html,
@@ -16,14 +48,29 @@ body,
 }
 
 body {
-  background: #09090b;
-  color: #fafafa;
+  background: var(--lw-bg);
+  color: var(--lw-text);
+  font-family: var(--lw-font-family, ui-sans-serif, system-ui, sans-serif);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  transition: background-color 0.4s ease, color 0.3s ease;
+}
+
+[data-font='bricolage'] body {
+  --lw-font-family: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+}
+
+[data-font='schibsted'] body {
+  --lw-font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;
+}
+
+[data-font='system'] body {
+  --lw-font-family: ui-sans-serif, system-ui, sans-serif;
 }
 
 button {
   -webkit-tap-highlight-color: transparent;
+  font-family: inherit;
 }
 
 ::selection {
@@ -37,19 +84,45 @@ button {
   }
 
   .glass-panel {
-    background: linear-gradient(150deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.025));
+    background: linear-gradient(
+      150deg,
+      rgba(255, 255, 255, 0.09),
+      rgba(255, 255, 255, 0.025)
+    );
     border: 1px solid rgba(255, 255, 255, 0.12);
     backdrop-filter: blur(18px);
   }
 
   .font-display {
-    font-family: theme('fontFamily.display');
+    font-family: var(
+      --lw-display-font-family,
+      'ui-rounded',
+      'Hiragino Maru Gothic ProN',
+      'Quicksand',
+      'Avenir Next',
+      'Segoe UI Variable Display',
+      'Segoe UI',
+      system-ui,
+      sans-serif
+    );
     letter-spacing: -0.045em;
+  }
+
+  [data-font='bricolage'] .font-display {
+    --lw-display-font-family: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+  }
+
+  [data-font='schibsted'] .font-display {
+    --lw-display-font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;
+  }
+
+  [data-font='system'] .font-display {
+    --lw-display-font-family: ui-sans-serif, system-ui, sans-serif;
   }
 
   .story-scroll {
     scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+    scrollbar-color: rgba(125, 125, 130, 0.18) transparent;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
   }
@@ -64,8 +137,12 @@ button {
   }
 
   .story-scroll::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.18);
+    background: rgba(125, 125, 130, 0.18);
     border-radius: 999px;
+  }
+
+  [data-theme='dark'] .story-scroll::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.18);
   }
 }
 

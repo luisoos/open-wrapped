@@ -155,7 +155,7 @@ function statusIcon(status: FileState) {
   if (status === 'done') return <CheckCircle2 size={12} className="text-emerald-400" />;
   if (status === 'error') return <AlertCircle size={12} className="text-rose-400" />;
   if (status === 'parsing') return <Loader2 size={12} className="animate-spin text-cyan-300" />;
-  return <FileText size={12} className="text-white/25" />;
+  return <FileText size={12} className="text-[var(--lw-text)]/25" />;
 }
 
 function fileIcon(name: string) {
@@ -176,12 +176,12 @@ function PreviewTile({
   accent?: string;
 }) {
   return (
-    <div className="flex min-h-[3.4rem] flex-col justify-between rounded-xl border border-white/10 bg-black/20 px-2.5 py-2">
-      <p className="text-[7px] font-semibold uppercase tracking-[0.16em] text-white/35">{label}</p>
+    <div className="flex min-h-[3.4rem] flex-col justify-between rounded-xl border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] px-2.5 py-2">
+      <p className="text-[7px] font-semibold uppercase tracking-[0.16em] text-[var(--lw-text)]/35">{label}</p>
       <p className="mt-1 text-lg font-black leading-none tabular-nums" style={accent ? { color: accent } : undefined}>
         {value}
       </p>
-      {detail ? <p className="mt-1 truncate text-[8px] text-white/35">{detail}</p> : null}
+      {detail ? <p className="mt-1 truncate text-[8px] text-[var(--lw-text)]/35">{detail}</p> : null}
     </div>
   );
 }
@@ -195,17 +195,17 @@ function OverviewPreview({ analytics, theme }: { analytics: Analytics; theme: St
         The shape of your year
       </p>
       <div className="mt-2.5 flex items-baseline gap-2">
-        <span className="font-display text-[2.55rem] font-black leading-none tracking-[-0.055em] text-white">
+        <span className="font-display text-[2.55rem] font-black leading-none tracking-[-0.055em] text-[var(--lw-text)]">
           {formatHours(overview.totalHours)}
         </span>
-        <span className="text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">hours tracked</span>
+        <span className="text-[9px] font-semibold uppercase tracking-[0.16em] text-[var(--lw-text)]/40">hours tracked</span>
       </div>
       <div className="mt-3.5 grid grid-cols-2 gap-1.5">
         <PreviewTile label="events" value={formatCompact(overview.totalEvents)} />
         <PreviewTile label="active days" value={formatNumber(overview.activeDays)} />
       </div>
-      <div className="mt-2.5 rounded-xl border border-white/10 bg-black/20 p-2.5">
-        <div className="flex items-center justify-between text-[7px] font-semibold uppercase tracking-[0.14em] text-white/35">
+      <div className="mt-2.5 rounded-xl border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] p-2.5">
+        <div className="flex items-center justify-between text-[7px] font-semibold uppercase tracking-[0.14em] text-[var(--lw-text)]/35">
           <span>24h rhythm</span>
           <span>{overview.mostActiveMonth}</span>
         </div>
@@ -229,7 +229,7 @@ function OverviewPreview({ analytics, theme }: { analytics: Analytics; theme: St
         {analytics.sources.map((source) => (
           <span
             key={source}
-            className="rounded-full border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[7px] font-semibold uppercase tracking-[0.1em] text-white/45"
+            className="rounded-full border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] px-1.5 py-0.5 text-[7px] font-semibold uppercase tracking-[0.1em] text-[var(--lw-text)]/45"
           >
             {SOURCE_LABEL[source]}
           </span>
@@ -242,7 +242,7 @@ function OverviewPreview({ analytics, theme }: { analytics: Analytics; theme: St
 function ScreentimePreview({ analytics, theme }: { analytics: Analytics; theme: StoryTheme }) {
   const stats = analytics.screentime;
   if (!stats) {
-    return <p className="text-[12px] leading-relaxed text-white/45">Add a Screen Time export to see this card.</p>;
+    return <p className="text-[12px] leading-relaxed text-[var(--lw-text)]/45">Add a Screen Time export to see this card.</p>;
   }
   const top = Math.max(...stats.topApps.map((app) => app.value), 1);
   return (
@@ -251,17 +251,17 @@ function ScreentimePreview({ analytics, theme }: { analytics: Analytics; theme: 
         Your attention
       </p>
       <div className="mt-2.5 flex items-baseline gap-1.5">
-        <span className="font-display text-[2.55rem] font-black leading-none tracking-[-0.055em] text-white">
+        <span className="font-display text-[2.55rem] font-black leading-none tracking-[-0.055em] text-[var(--lw-text)]">
           {formatHours(stats.hours)}
         </span>
-        <span className="text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">hours on screen</span>
+        <span className="text-[9px] font-semibold uppercase tracking-[0.16em] text-[var(--lw-text)]/40">hours on screen</span>
       </div>
-      <div className="mt-3.5 rounded-xl border border-white/10 bg-black/20 p-2.5">
+      <div className="mt-3.5 rounded-xl border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] p-2.5">
         <div className="flex items-center justify-between text-[8px] font-semibold uppercase tracking-[0.12em]">
           <span style={{ color: theme.accent }}>Mac {stats.macPercent}%</span>
           <span className="text-rose-300">iPhone {stats.iphonePercent}%</span>
         </div>
-        <div className="mt-2 flex h-2 overflow-hidden rounded-full bg-white/10">
+        <div className="mt-2 flex h-2 overflow-hidden rounded-full bg-[var(--lw-surface-strong)]">
           <motion.div
             initial={{ width: 0 }}
             animate={{ width: `${stats.macPercent}%` }}
@@ -277,19 +277,19 @@ function ScreentimePreview({ analytics, theme }: { analytics: Analytics; theme: 
         </div>
       </div>
       <div className="mt-3.5">
-        <p className="text-[7px] font-semibold uppercase tracking-[0.16em] text-white/35">Top apps by hours</p>
+        <p className="text-[7px] font-semibold uppercase tracking-[0.16em] text-[var(--lw-text)]/35">Top apps by hours</p>
         <div className="mt-2 space-y-1.5">
           {stats.topApps.slice(0, 3).map((app, index) => (
             <div key={app.label} className="flex items-center gap-2">
-              <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] bg-white/[0.07] text-[7px] font-black tabular-nums text-white/45">
+              <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] bg-[var(--lw-surface-strong)] text-[7px] font-black tabular-nums text-[var(--lw-text)]/45">
                 {index + 1}
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
-                  <p className="truncate text-[10px] font-semibold text-white/80">{app.label}</p>
-                  <span className="shrink-0 text-[8px] tabular-nums text-white/35">{formatHours(app.value)}h</span>
+                  <p className="truncate text-[10px] font-semibold text-[var(--lw-text)]/80">{app.label}</p>
+                  <span className="shrink-0 text-[8px] tabular-nums text-[var(--lw-text)]/35">{formatHours(app.value)}h</span>
                 </div>
-                <div className="mt-1 h-0.5 overflow-hidden rounded-full bg-white/10">
+                <div className="mt-1 h-0.5 overflow-hidden rounded-full bg-[var(--lw-surface-strong)]">
                   <motion.div
                     initial={{ width: 0 }}
                     animate={{ width: `${(app.value / top) * 100}%` }}
@@ -315,24 +315,24 @@ function InsightPreview({ analytics, theme }: { analytics: Analytics; theme: Sto
         <p className="text-[8px] font-semibold uppercase tracking-[0.2em]" style={{ color: theme.accent }}>
           Late-night tax
         </p>
-        <p className="mt-2.5 text-[12px] font-semibold leading-[1.45] text-white/80">
+        <p className="mt-2.5 text-[12px] font-semibold leading-[1.45] text-[var(--lw-text)]/80">
           Nights that ran past 11pm changed how long you slept.
         </p>
         <div className="mt-3.5 grid grid-cols-2 gap-1.5">
           <PreviewTile label="after big nights" value={`${formatHours(sleep.averageSleepHoursHigh)}h`} detail={`${sleep.highIntensityNights} nights`} accent={theme.accent} />
           <PreviewTile label="after calm nights" value={`${formatHours(sleep.averageSleepHoursCalm)}h`} detail={`${sleep.calmNights} nights`} />
         </div>
-        <div className="mt-2.5 rounded-xl border border-white/10 bg-black/20 p-3">
+        <div className="mt-2.5 rounded-xl border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] p-3">
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black leading-none tabular-nums" style={{ color: theme.accent }}>
               {sleep.deltaMinutes < 0 ? '−' : '+'}
               {formatNumber(Math.abs(sleep.deltaMinutes))}
             </span>
-            <span className="text-[8px] font-semibold uppercase tracking-[0.14em] text-white/40">min of sleep</span>
+            <span className="text-[8px] font-semibold uppercase tracking-[0.14em] text-[var(--lw-text)]/40">min of sleep</span>
           </div>
-          <p className="mt-2 text-[9px] leading-[1.55] text-white/40">{sleep.insight}</p>
+          <p className="mt-2 text-[9px] leading-[1.55] text-[var(--lw-text)]/40">{sleep.insight}</p>
         </div>
-        <p className="mt-2.5 text-[7px] font-semibold uppercase tracking-[0.14em] text-white/25">
+        <p className="mt-2.5 text-[7px] font-semibold uppercase tracking-[0.14em] text-[var(--lw-text)]/25">
           GitHub · AI · Screen Time · Zepp
         </p>
       </div>
@@ -346,24 +346,24 @@ function InsightPreview({ analytics, theme }: { analytics: Analytics; theme: Sto
         <p className="text-[8px] font-semibold uppercase tracking-[0.2em]" style={{ color: theme.accent }}>
           Training days
         </p>
-        <p className="mt-2.5 text-[12px] font-semibold leading-[1.45] text-white/80">
+        <p className="mt-2.5 text-[12px] font-semibold leading-[1.45] text-[var(--lw-text)]/80">
           Your soundtrack and your screen time shift on workout days.
         </p>
         <div className="mt-3.5 grid grid-cols-2 gap-1.5">
           <PreviewTile label="spotify · gym" value={`${formatNumber(gym.spotifyMinutesGym)} min`} detail="per workout day" accent={theme.accent} />
           <PreviewTile label="spotify · rest" value={`${formatNumber(gym.spotifyMinutesRest)} min`} detail="per rest day" />
         </div>
-        <div className="mt-2.5 rounded-xl border border-white/10 bg-black/20 p-3">
+        <div className="mt-2.5 rounded-xl border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] p-3">
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black leading-none tabular-nums" style={{ color: theme.accent }}>
               {gym.deltaSpotifyMinutes >= 0 ? '+' : ''}
               {formatNumber(gym.deltaSpotifyMinutes)}
             </span>
-            <span className="text-[8px] font-semibold uppercase tracking-[0.14em] text-white/40">min Spotify</span>
+            <span className="text-[8px] font-semibold uppercase tracking-[0.14em] text-[var(--lw-text)]/40">min Spotify</span>
           </div>
-          <p className="mt-2 text-[9px] leading-[1.55] text-white/40">{gym.insight}</p>
+          <p className="mt-2 text-[9px] leading-[1.55] text-[var(--lw-text)]/40">{gym.insight}</p>
         </div>
-        <p className="mt-2.5 text-[7px] font-semibold uppercase tracking-[0.14em] text-white/25">
+        <p className="mt-2.5 text-[7px] font-semibold uppercase tracking-[0.14em] text-[var(--lw-text)]/25">
           FitX · Zepp · Spotify · Screen Time
         </p>
       </div>
@@ -377,13 +377,13 @@ function InsightPreview({ analytics, theme }: { analytics: Analytics; theme: Sto
         <p className="text-[8px] font-semibold uppercase tracking-[0.2em]" style={{ color: theme.accent }}>
           Builder vs. consumer
         </p>
-        <p className="mt-2.5 text-[12px] font-semibold leading-[1.45] text-white/80">{builder.label}</p>
+        <p className="mt-2.5 text-[12px] font-semibold leading-[1.45] text-[var(--lw-text)]/80">{builder.label}</p>
         <div className="mt-3.5 grid grid-cols-2 gap-1.5">
           <PreviewTile label="builder" value={`${builder.builderShare}%`} detail={`${formatNumber(builder.commits)} commits`} accent={theme.accent} />
           <PreviewTile label="consumer" value={`${builder.consumerShare}%`} detail={`${formatNumber(builder.youtubeVideos)} videos`} />
         </div>
-        <div className="mt-2.5 rounded-xl border border-white/10 bg-black/20 p-3">
-          <p className="text-[9px] leading-[1.55] text-white/40">{builder.insight}</p>
+        <div className="mt-2.5 rounded-xl border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] p-3">
+          <p className="text-[9px] leading-[1.55] text-[var(--lw-text)]/40">{builder.insight}</p>
         </div>
       </div>
     );
@@ -394,7 +394,7 @@ function InsightPreview({ analytics, theme }: { analytics: Analytics; theme: Sto
       <p className="text-[8px] font-semibold uppercase tracking-[0.2em]" style={{ color: theme.accent }}>
         Cross-domain
       </p>
-      <p className="mt-3 text-[12px] leading-[1.55] text-white/55">
+      <p className="mt-3 text-[12px] leading-[1.55] text-[var(--lw-text)]/55">
         Load at least two compatible sources to surface correlations between training, sleep, screens, music and code.
       </p>
     </div>
@@ -421,7 +421,7 @@ function BentoPreview({ analytics, theme }: { analytics: Analytics; theme: Story
         Your year in one card
       </p>
       <div className="mt-3 flex items-center justify-between">
-        <span className="text-[8px] font-semibold uppercase tracking-[0.14em] text-white/40">
+        <span className="text-[8px] font-semibold uppercase tracking-[0.14em] text-[var(--lw-text)]/40">
           {overview.mostActiveMonth} led the way
         </span>
         <span className="rounded-full px-1.5 py-0.5 text-[8px] font-black tabular-nums" style={{ backgroundColor: `${theme.accent}1f`, color: theme.accent }}>
@@ -433,11 +433,11 @@ function BentoPreview({ analytics, theme }: { analytics: Analytics; theme: Story
           <PreviewTile key={tile.label} label={tile.label} value={tile.value} detail={tile.detail} accent={tile.label === 'hours' ? theme.accent : undefined} />
         ))}
       </div>
-      <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2.5">
-        <div className="flex items-center gap-1.5 text-[7px] font-semibold uppercase tracking-[0.14em] text-white/30">
+      <div className="mt-3 flex items-center justify-between border-t border-[var(--lw-border)] pt-2.5">
+        <div className="flex items-center gap-1.5 text-[7px] font-semibold uppercase tracking-[0.14em] text-[var(--lw-text)]/30">
           <LockKeyhole size={9} /> 100% local
         </div>
-        <span className="text-[7px] font-semibold uppercase tracking-[0.14em] text-white/30">0 bytes uploaded</span>
+        <span className="text-[7px] font-semibold uppercase tracking-[0.14em] text-[var(--lw-text)]/30">0 bytes uploaded</span>
       </div>
     </div>
   );
@@ -462,7 +462,7 @@ function MiniWrappedPreview({ analytics, onLaunch }: { analytics: Analytics; onL
   return (
     <div className="min-w-0">
       <div className="relative mx-auto w-full max-w-[22rem]">
-        <div className="overflow-hidden rounded-[1.7rem] border border-white/[0.08] bg-[#0E0E11] p-1.5 shadow-[0_28px_90px_-36px_rgba(0,0,0,0.95)]">
+        <div className="overflow-hidden rounded-[1.7rem] border border-[var(--lw-border)] bg-[var(--lw-surface)] p-1.5 shadow-[var(--lw-shadow)]">
           <div className="relative aspect-[9/16] overflow-hidden rounded-[1.3rem]" style={{ background: theme.background }}>
             <div
               aria-hidden
@@ -486,12 +486,12 @@ function MiniWrappedPreview({ analytics, onLaunch }: { analytics: Analytics; onL
 
             <div className="relative flex h-full flex-col p-4">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5 text-[8px] font-semibold uppercase tracking-[0.2em] text-white/60">
+                <div className="flex items-center gap-1.5 text-[8px] font-semibold uppercase tracking-[0.2em] text-[var(--lw-text)]/60">
                   <BrandMark size={12} accent={theme.accent} />
                   local-wrapped
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="font-mono text-[8px] tabular-nums text-white/40">{analytics.year}</span>
+                  <span className="font-mono text-[8px] tabular-nums text-[var(--lw-text)]/40">{analytics.year}</span>
                   <span className="rounded-full border border-emerald-400/30 bg-emerald-400/[0.08] px-1 py-0 text-[7px] font-bold uppercase tracking-[0.08em] text-emerald-300">
                     Demo
                   </span>
@@ -500,7 +500,7 @@ function MiniWrappedPreview({ analytics, onLaunch }: { analytics: Analytics; onL
 
               <div className="mt-3 flex gap-1">
                 {PREVIEW_TABS.map((item, index) => (
-                  <span key={item.id} className="h-0.5 flex-1 overflow-hidden rounded-full bg-white/15">
+                  <span key={item.id} className="h-0.5 flex-1 overflow-hidden rounded-full bg-[var(--lw-surface-strong)]">
                     <span
                       className="block h-full rounded-full transition-[width] duration-500"
                       style={{
@@ -532,7 +532,7 @@ function MiniWrappedPreview({ analytics, onLaunch }: { analytics: Analytics; onL
                 </AnimatePresence>
               </div>
 
-              <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2 text-[7px] font-semibold uppercase tracking-[0.14em] text-white/30">
+              <div className="mt-3 flex items-center justify-between border-t border-[var(--lw-border)] pt-2 text-[7px] font-semibold uppercase tracking-[0.14em] text-[var(--lw-text)]/30">
                 <span>Sample data · no upload</span>
                 <span className="tabular-nums">
                   {String(activeIndex + 1).padStart(2, '0')} / {String(PREVIEW_TABS.length).padStart(2, '0')}
@@ -548,14 +548,14 @@ function MiniWrappedPreview({ analytics, onLaunch }: { analytics: Analytics; onL
           type="button"
           onClick={() => stepTab(-1)}
           aria-label="Previous preview card"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-[#121216] text-white/45 transition hover:border-white/15 hover:text-white active:scale-[0.99]"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] text-[var(--lw-text)]/45 transition hover:border-[var(--lw-border)] hover:text-[var(--lw-text)] active:scale-[0.99]"
         >
           <ChevronLeft size={14} />
         </button>
         <div
           role="tablist"
           aria-label="Sample wrapped cards"
-          className="flex min-w-0 flex-1 gap-0.5 rounded-xl border border-white/[0.08] bg-[#0E0E11] p-1"
+          className="flex min-w-0 flex-1 gap-0.5 rounded-xl border border-[var(--lw-border)] bg-[var(--lw-surface)] p-1"
         >
           {PREVIEW_TABS.map((item, index) => {
             const active = index === activeIndex;
@@ -567,13 +567,13 @@ function MiniWrappedPreview({ analytics, onLaunch }: { analytics: Analytics; onL
                 aria-selected={active}
                 onClick={() => selectTab(index)}
                 className={`relative min-w-0 flex-1 rounded-lg px-1.5 py-1.5 text-[9px] font-semibold tracking-[-0.01em] transition-colors duration-200 active:scale-[0.99] ${
-                  active ? 'text-white' : 'text-white/40 hover:text-white/70'
+                  active ? 'text-[var(--lw-text)]' : 'text-[var(--lw-text)]/40 hover:text-[var(--lw-text)]/70'
                 }`}
               >
                 {active ? (
                   <motion.span
                     layoutId="preview-tab-indicator"
-                    className="absolute inset-0 rounded-lg bg-white/[0.08]"
+                    className="absolute inset-0 rounded-lg bg-[var(--lw-surface-strong)]"
                     transition={{ duration: 0.35, ease: EASE }}
                   />
                 ) : null}
@@ -586,7 +586,7 @@ function MiniWrappedPreview({ analytics, onLaunch }: { analytics: Analytics; onL
           type="button"
           onClick={() => stepTab(1)}
           aria-label="Next preview card"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-[#121216] text-white/45 transition hover:border-white/15 hover:text-white active:scale-[0.99]"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] text-[var(--lw-text)]/45 transition hover:border-[var(--lw-border)] hover:text-[var(--lw-text)] active:scale-[0.99]"
         >
           <ChevronRight size={14} />
         </button>
@@ -595,7 +595,7 @@ function MiniWrappedPreview({ analytics, onLaunch }: { analytics: Analytics; onL
       <button
         type="button"
         onClick={onLaunch}
-        className="mx-auto mt-3 flex w-full max-w-[22rem] items-center justify-center gap-2 rounded-xl bg-[#FAFAFA] px-4 py-3 text-[12px] font-semibold tracking-[-0.01em] text-[#09090B] transition hover:bg-white active:scale-[0.99]"
+        className="mx-auto mt-3 flex w-full max-w-[22rem] items-center justify-center gap-2 rounded-xl bg-[var(--lw-bg-secondary)] px-4 py-3 text-[12px] font-semibold tracking-[-0.01em] text-[var(--lw-inverse)] transition hover:bg-white active:scale-[0.99]"
       >
         Launch Full Story
         <ArrowUpRight size={14} />
@@ -649,19 +649,19 @@ export function DropzoneLanding({ onComplete, onDemo }: DropzoneLandingProps) {
   };
 
   return (
-    <main className="relative min-h-[100dvh] overflow-hidden bg-[#09090B] text-[#FAFAFA]">
+    <main className="relative min-h-[100dvh] overflow-hidden bg-[var(--lw-bg)] text-[var(--lw-text)]">
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 h-[34rem] bg-[radial-gradient(60%_100%_at_50%_0%,rgba(255,255,255,0.035),transparent_72%)]"
       />
 
       <div className="relative z-10 mx-auto w-full max-w-6xl px-5 sm:px-8">
-        <header className="flex h-16 items-center justify-between gap-3 border-b border-white/[0.06]">
+        <header className="flex h-16 items-center justify-between gap-3 border-b border-[var(--lw-border-soft)]">
           <div className="flex items-center gap-2.5">
-            <BrandMark size={18} accent="#4ADE80" className="text-white/80" />
-            <span className="text-[13px] font-semibold tracking-[-0.02em] text-[#FAFAFA]">local-wrapped</span>
+            <BrandMark size={18} accent="#4ADE80" className="text-[var(--lw-text)]/80" />
+            <span className="text-[13px] font-semibold tracking-[-0.02em] text-[var(--lw-text)]">local-wrapped</span>
           </div>
-          <div className="hidden items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#0E0E11] px-2.5 py-1 font-mono text-[8px] tracking-[0.14em] text-white/40 sm:flex">
+          <div className="hidden items-center gap-1.5 rounded-full border border-[var(--lw-border)] bg-[var(--lw-surface)] px-2.5 py-1 font-mono text-[8px] tracking-[0.14em] text-[var(--lw-text)]/40 sm:flex">
             <span className="h-1 w-1 rounded-full bg-emerald-400" />
             0 BYTES UPLOADED · CSP LOCKED
           </div>
@@ -669,7 +669,7 @@ export function DropzoneLanding({ onComplete, onDemo }: DropzoneLandingProps) {
             <button
               type="button"
               onClick={() => setGuideOpen(true)}
-              className="rounded-lg px-2 py-1.5 text-[10px] font-medium text-white/45 transition hover:text-white/80 active:scale-[0.99] sm:hidden"
+              className="rounded-lg px-2 py-1.5 text-[10px] font-medium text-[var(--lw-text)]/45 transition hover:text-[var(--lw-text)]/80 active:scale-[0.99] sm:hidden"
             >
               Export guide
             </button>
@@ -677,33 +677,33 @@ export function DropzoneLanding({ onComplete, onDemo }: DropzoneLandingProps) {
               href="https://github.com/luisoos/open-wrapped"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#0E0E11] px-2.5 py-1.5 text-[10px] font-medium text-white/55 transition hover:border-white/15 hover:text-white active:scale-[0.99]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--lw-border)] bg-[var(--lw-surface)] px-2.5 py-1.5 text-[10px] font-medium text-[var(--lw-text)]/55 transition hover:border-[var(--lw-border)] hover:text-[var(--lw-text)] active:scale-[0.99]"
             >
               <Github size={12} />
               GitHub
-              <ArrowUpRight size={11} className="text-white/30" />
+              <ArrowUpRight size={11} className="text-[var(--lw-text)]/30" />
             </a>
           </div>
         </header>
 
         <section className="grid items-start gap-10 pb-10 pt-10 lg:grid-cols-[minmax(0,1.06fr)_minmax(0,0.94fr)] lg:gap-14 lg:pt-14">
           <div className="min-w-0">
-            <h1 className="max-w-[13ch] text-[clamp(2.6rem,5.4vw,4.15rem)] font-semibold leading-[1.03] tracking-[-0.045em] text-[#FAFAFA]">
+            <h1 className="max-w-[13ch] text-[clamp(2.6rem,5.4vw,4.15rem)] font-semibold leading-[1.03] tracking-[-0.045em] text-[var(--lw-text)]">
               Your year across every app, computed locally.
             </h1>
-            <p className="mt-5 max-w-[46ch] text-[14px] leading-[1.65] text-[#A1A1AA]">
+            <p className="mt-5 max-w-[46ch] text-[14px] leading-[1.65] text-[var(--lw-text-muted)]">
               Drop the raw exports from music, video, AI, screen time, fitness, sleep and code. local-wrapped parses
               them in a Web Worker and turns them into a private, animated year-in-review story — no account and no
               upload.
             </p>
 
-            <div className="mt-8 rounded-2xl border border-white/[0.08] bg-[#0E0E11] p-4 sm:p-5">
+            <div className="mt-8 rounded-2xl border border-[var(--lw-border)] bg-[var(--lw-surface)] p-4 sm:p-5">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-white/35">Local parser</p>
-                  <p className="mt-1 text-[13px] font-semibold tracking-[-0.01em] text-white/90">Add your exports</p>
+                  <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-[var(--lw-text)]/35">Local parser</p>
+                  <p className="mt-1 text-[13px] font-semibold tracking-[-0.01em] text-[var(--lw-text)]/90">Add your exports</p>
                 </div>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#121216] px-2 py-1 text-[8px] font-medium uppercase tracking-[0.12em] text-white/40">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] px-2 py-1 text-[8px] font-medium uppercase tracking-[0.12em] text-[var(--lw-text)]/40">
                   <span className={`h-1 w-1 rounded-full ${parsing ? 'bg-cyan-300' : 'bg-emerald-400'}`} />
                   {parsing ? 'Working' : 'Offline'}
                 </span>
@@ -736,21 +736,21 @@ export function DropzoneLanding({ onComplete, onDemo }: DropzoneLandingProps) {
                 className={`mt-3 flex min-h-[172px] cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-4 py-5 text-center transition-[background-color,border-color,transform] duration-200 active:scale-[0.995] ${
                   dragging
                     ? 'border-emerald-300/50 bg-emerald-400/[0.06]'
-                    : 'border-white/[0.12] bg-[#121216] hover:border-white/20 hover:bg-[#141418]'
+                    : 'border-[var(--lw-border)] bg-[var(--lw-surface-strong)] hover:border-[var(--lw-border)] hover:bg-[var(--lw-surface-strong)]'
                 }`}
               >
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.08] bg-[#0E0E11]">
-                  {parsing ? <Loader2 size={18} className="animate-spin text-cyan-300" /> : <Upload size={18} className="text-white/55" />}
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--lw-border)] bg-[var(--lw-surface)]">
+                  {parsing ? <Loader2 size={18} className="animate-spin text-cyan-300" /> : <Upload size={18} className="text-[var(--lw-text)]/55" />}
                 </span>
-                <p className="mt-3 text-[12px] font-semibold text-white/85">
+                <p className="mt-3 text-[12px] font-semibold text-[var(--lw-text)]/85">
                   {parsing ? 'Parsing locally…' : dragging ? 'Drop to parse locally' : 'Drop a ZIP or export files'}
                 </p>
-                <p className="mt-1 max-w-[34ch] text-[10px] leading-[1.55] text-white/35">
+                <p className="mt-1 max-w-[34ch] text-[10px] leading-[1.55] text-[var(--lw-text)]/35">
                   {parsing
                     ? progress.currentFile?.split('/').pop() || progress.message || 'Working in this tab'
                     : '.zip · .tar.gz · .json · .csv · .txt · .pdf'}
                 </p>
-                <span className="mt-3 rounded-lg border border-white/[0.08] bg-[#0E0E11] px-2.5 py-1.5 text-[9px] font-medium text-white/55 transition hover:text-white">
+                <span className="mt-3 rounded-lg border border-[var(--lw-border)] bg-[var(--lw-surface)] px-2.5 py-1.5 text-[9px] font-medium text-[var(--lw-text)]/55 transition hover:text-[var(--lw-text)]">
                   Choose files
                 </span>
                 <input
@@ -770,7 +770,7 @@ export function DropzoneLanding({ onComplete, onDemo }: DropzoneLandingProps) {
                 <button
                   type="button"
                   onClick={onDemo}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#FAFAFA] px-3 py-2.5 text-[11px] font-semibold text-[#09090B] transition hover:bg-white active:scale-[0.99]"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[var(--lw-bg-secondary)] px-3 py-2.5 text-[11px] font-semibold text-[var(--lw-inverse)] transition hover:bg-white active:scale-[0.99]"
                 >
                   Try Demo Wrapped
                   <ChevronRight size={13} />
@@ -778,7 +778,7 @@ export function DropzoneLanding({ onComplete, onDemo }: DropzoneLandingProps) {
                 <button
                   type="button"
                   onClick={() => setGuideOpen(true)}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#121216] px-3 py-2.5 text-[11px] font-medium text-white/60 transition hover:border-white/15 hover:text-white active:scale-[0.99]"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] px-3 py-2.5 text-[11px] font-medium text-[var(--lw-text)]/60 transition hover:border-[var(--lw-border)] hover:text-[var(--lw-text)] active:scale-[0.99]"
                 >
                   <FileText size={13} /> Export Guide
                 </button>
@@ -791,11 +791,11 @@ export function DropzoneLanding({ onComplete, onDemo }: DropzoneLandingProps) {
                     return (
                       <div
                         key={status.id}
-                        className="flex items-center gap-2 rounded-lg border border-white/[0.08] bg-[#121216] px-2.5 py-1.5"
+                        className="flex items-center gap-2 rounded-lg border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] px-2.5 py-1.5"
                       >
-                        <Icon size={12} className="shrink-0 text-white/30" />
-                        <span className="min-w-0 flex-1 truncate text-[10px] font-medium text-white/60">{status.name}</span>
-                        <span className="flex shrink-0 items-center gap-1.5 font-mono text-[8px] tabular-nums text-white/30">
+                        <Icon size={12} className="shrink-0 text-[var(--lw-text)]/30" />
+                        <span className="min-w-0 flex-1 truncate text-[10px] font-medium text-[var(--lw-text)]/60">{status.name}</span>
+                        <span className="flex shrink-0 items-center gap-1.5 font-mono text-[8px] tabular-nums text-[var(--lw-text)]/30">
                           {status.events ? `${formatCompact(status.events)} events` : null}
                           {statusIcon(status.status)}
                         </span>
@@ -807,13 +807,13 @@ export function DropzoneLanding({ onComplete, onDemo }: DropzoneLandingProps) {
 
               {parsing || progress.phase === 'done' ? (
                 <div className="mt-3">
-                  <div className="h-1 overflow-hidden rounded-full bg-white/[0.08]">
+                  <div className="h-1 overflow-hidden rounded-full bg-[var(--lw-surface-strong)]">
                     <div
                       className="h-full rounded-full bg-emerald-400 transition-[width] duration-300"
                       style={{ width: `${progress.percent}%` }}
                     />
                   </div>
-                  <div className="mt-1.5 flex items-center justify-between text-[9px] text-white/30">
+                  <div className="mt-1.5 flex items-center justify-between text-[9px] text-[var(--lw-text)]/30">
                     <span className="truncate">{progress.message ?? 'Local parsing'}</span>
                     <span className="tabular-nums">{progress.percent}%</span>
                   </div>
@@ -826,7 +826,7 @@ export function DropzoneLanding({ onComplete, onDemo }: DropzoneLandingProps) {
                     <p className="flex items-center gap-1.5 text-[10px] font-semibold text-emerald-300">
                       <CheckCircle2 size={12} /> Ready to unwrap
                     </p>
-                    <p className="mt-0.5 truncate text-[9px] text-white/40">
+                    <p className="mt-0.5 truncate text-[9px] text-[var(--lw-text)]/40">
                       {formatNumber(totalEvents)} events · {detectedSources} sources
                       {totalWarnings ? ` · ${totalWarnings} notes` : ''}
                     </p>
@@ -855,10 +855,10 @@ export function DropzoneLanding({ onComplete, onDemo }: DropzoneLandingProps) {
                 </div>
               ) : null}
 
-              <div className="mt-4 border-t border-white/[0.06] pt-3">
+              <div className="mt-4 border-t border-[var(--lw-border-soft)] pt-3">
                 <div className="flex items-center justify-between">
-                  <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-white/30">Sources</p>
-                  <p className="font-mono text-[8px] tabular-nums text-white/25">{detectedSources} / 8 detected</p>
+                  <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-[var(--lw-text)]/30">Sources</p>
+                  <p className="font-mono text-[8px] tabular-nums text-[var(--lw-text)]/25">{detectedSources} / 8 detected</p>
                 </div>
                 <div className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-4">
                   {SOURCES.map((source) => {
@@ -870,22 +870,22 @@ export function DropzoneLanding({ onComplete, onDemo }: DropzoneLandingProps) {
                         <span
                           className="h-1.5 w-1.5 shrink-0 rounded-full transition-colors duration-300"
                           style={{
-                            backgroundColor: active ? source.color : 'rgba(255,255,255,0.14)',
+                            backgroundColor: active ? source.color : 'var(--lw-text-soft)',
                             boxShadow: active ? `0 0 0 3px ${source.color}18` : undefined,
                           }}
                         />
-                        <Icon size={10} className="shrink-0" style={{ color: active ? source.color : 'rgba(255,255,255,0.22)' }} />
-                        <span className={`min-w-0 truncate text-[9px] ${active ? 'font-medium text-white/70' : 'text-white/30'}`}>
+                        <Icon size={10} className="shrink-0" style={{ color: active ? source.color : 'var(--lw-text-soft)' }} />
+                        <span className={`min-w-0 truncate text-[9px] ${active ? 'font-medium text-[var(--lw-text)]/70' : 'text-[var(--lw-text)]/30'}`}>
                           {SOURCE_LABEL[source.id]}
                         </span>
-                        {active ? <span className="ml-auto font-mono text-[7px] tabular-nums text-white/25">{formatCompact(count)}</span> : null}
+                        {active ? <span className="ml-auto font-mono text-[7px] tabular-nums text-[var(--lw-text)]/25">{formatCompact(count)}</span> : null}
                       </div>
                     );
                   })}
                 </div>
               </div>
 
-              <div className="mt-3 flex items-center justify-center gap-1.5 font-mono text-[7px] uppercase tracking-[0.12em] text-white/20">
+              <div className="mt-3 flex items-center justify-center gap-1.5 font-mono text-[7px] uppercase tracking-[0.12em] text-[var(--lw-text)]/20">
                 <LockKeyhole size={9} /> Files never leave this tab · worker RAM only
               </div>
             </div>
@@ -893,18 +893,18 @@ export function DropzoneLanding({ onComplete, onDemo }: DropzoneLandingProps) {
 
           <div className="min-w-0 lg:pt-1">
             <div className="mb-3 flex items-center justify-between">
-              <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-white/35">Live story preview</p>
-              <span className="font-mono text-[8px] uppercase tracking-[0.12em] text-white/25">Interactive</span>
+              <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-[var(--lw-text)]/35">Live story preview</p>
+              <span className="font-mono text-[8px] uppercase tracking-[0.12em] text-[var(--lw-text)]/25">Interactive</span>
             </div>
             <MiniWrappedPreview analytics={demoAnalytics} onLaunch={onDemo} />
           </div>
         </section>
 
-        <footer className="flex flex-col gap-3 border-t border-white/[0.06] py-5 text-[9px] text-white/30 sm:flex-row sm:items-center sm:justify-between">
+        <footer className="flex flex-col gap-3 border-t border-[var(--lw-border-soft)] py-5 text-[9px] text-[var(--lw-text)]/30 sm:flex-row sm:items-center sm:justify-between">
           <span className="font-mono uppercase tracking-[0.14em]">Open source · MIT · no account</span>
           <div className="flex flex-wrap items-center gap-4">
             <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck size={11} className="text-white/35" /> Deterministic insights, no LLM calls
+              <ShieldCheck size={11} className="text-[var(--lw-text)]/35" /> Deterministic insights, no LLM calls
             </span>
             <span className="inline-flex items-center gap-1.5 font-mono uppercase tracking-[0.12em]">
               <LockKeyhole size={10} /> 0 bytes uploaded · CSP locked
@@ -936,13 +936,13 @@ export function DropzoneLanding({ onComplete, onDemo }: DropzoneLandingProps) {
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ duration: 0.35, ease: EASE }}
-              className="absolute right-0 top-0 flex h-full w-full max-w-lg flex-col border-l border-white/[0.08] bg-[#0E0E11] shadow-[-24px_0_80px_rgba(0,0,0,0.55)]"
+              className="absolute right-0 top-0 flex h-full w-full max-w-lg flex-col border-l border-[var(--lw-border)] bg-[var(--lw-surface)] shadow-[-24px_0_80px_rgba(0,0,0,0.55)]"
             >
-              <div className="flex items-start justify-between gap-4 border-b border-white/[0.06] px-5 py-4">
+              <div className="flex items-start justify-between gap-4 border-b border-[var(--lw-border-soft)] px-5 py-4">
                 <div>
-                  <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-white/30">Export guide</p>
-                  <h2 className="mt-1 text-lg font-semibold tracking-[-0.02em] text-white">Get your raw data</h2>
-                  <p className="mt-1 text-[10px] leading-[1.5] text-white/40">
+                  <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-[var(--lw-text)]/30">Export guide</p>
+                  <h2 className="mt-1 text-lg font-semibold tracking-[-0.02em] text-[var(--lw-text)]">Get your raw data</h2>
+                  <p className="mt-1 text-[10px] leading-[1.5] text-[var(--lw-text)]/40">
                     Download each export, then drop the files here. Copy any step below.
                   </p>
                 </div>
@@ -950,7 +950,7 @@ export function DropzoneLanding({ onComplete, onDemo }: DropzoneLandingProps) {
                   type="button"
                   onClick={() => setGuideOpen(false)}
                   aria-label="Close"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-[#121216] text-white/50 transition hover:border-white/15 hover:text-white active:scale-[0.99]"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] text-[var(--lw-text)]/50 transition hover:border-[var(--lw-border)] hover:text-[var(--lw-text)] active:scale-[0.99]"
                 >
                   <X size={14} />
                 </button>
@@ -961,26 +961,26 @@ export function DropzoneLanding({ onComplete, onDemo }: DropzoneLandingProps) {
                   const Icon = item.icon;
                   const copied = copiedGuide === item.id;
                   return (
-                    <div key={item.id} className="rounded-xl border border-white/[0.08] bg-[#121216] p-3.5">
+                    <div key={item.id} className="rounded-xl border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] p-3.5">
                       <div className="flex items-start gap-2.5">
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.06] bg-[#0E0E11]">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[var(--lw-border-soft)] bg-[var(--lw-surface)]">
                           <Icon size={13} style={{ color: item.color }} />
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
-                            <p className="text-[11px] font-semibold text-white/90">{item.source}</p>
-                            <span className="rounded border border-white/[0.08] px-1 py-0.5 font-mono text-[7px] uppercase tracking-[0.08em] text-white/30">
+                            <p className="text-[11px] font-semibold text-[var(--lw-text)]/90">{item.source}</p>
+                            <span className="rounded border border-[var(--lw-border)] px-1 py-0.5 font-mono text-[7px] uppercase tracking-[0.08em] text-[var(--lw-text)]/30">
                               {item.format}
                             </span>
                           </div>
-                          <p className="mt-1 text-[10px] font-medium leading-[1.45] text-white/55">{item.path}</p>
-                          <p className="mt-1 text-[10px] leading-[1.55] text-white/35">{item.note}</p>
+                          <p className="mt-1 text-[10px] font-medium leading-[1.45] text-[var(--lw-text)]/55">{item.path}</p>
+                          <p className="mt-1 text-[10px] leading-[1.55] text-[var(--lw-text)]/35">{item.note}</p>
                         </div>
                         <button
                           type="button"
                           onClick={() => void copyGuide(item)}
                           aria-label={`Copy ${item.source} export steps`}
-                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-[#0E0E11] text-white/35 transition hover:border-white/15 hover:text-white active:scale-[0.99]"
+                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[var(--lw-border)] bg-[var(--lw-surface)] text-[var(--lw-text)]/35 transition hover:border-[var(--lw-border)] hover:text-[var(--lw-text)] active:scale-[0.99]"
                         >
                           {copied ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
                         </button>
