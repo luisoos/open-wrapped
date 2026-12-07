@@ -6,11 +6,6 @@ import { buildStory } from '../lib/story';
 import type { ParseFileResult, UnifiedEvent } from '../types/events';
 import { CardContent } from './CardContent';
 import { UploadDialog } from './UploadDialog';
-import {
-  ResizablePanel,
-  ResizablePanelGroup,
-  ResizableHandle,
-} from './ui/resizable';
 
 const SLIDE_DURATION_MS = 7000;
 
@@ -19,6 +14,77 @@ const MAX_CARD_WIDTH = 1100;
 const DESKTOP_BREAKPOINT = 768;
 const DEFAULT_CARD_WIDTH = 470;
 const MAX_STAGE_WIDTH = 1180;
+
+type ResizeSide = 'left' | 'right';
+
+function SymmetricResizeHandle({
+  side,
+  cardWidth,
+  minWidth,
+  maxWidth,
+  onResize,
+}: {
+  side: ResizeSide;
+  cardWidth: number;
+  minWidth: number;
+  maxWidth: number;
+  onResize: (width: number) => void;
+}) {
+  const startRef = useRef<{ x: number; width: number } | null>(null);
+
+  const handlePointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    startRef.current = { x: event.clientX, width: cardWidth };
+  };
+
+  const handlePointerMove = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const start = startRef.current;
+    if (!start || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
+    const direction = side === 'left' ? -1 : 1;
+    const width = start.width + (event.clientX - start.x) * direction * 2;
+    onResize(Math.max(minWidth, Math.min(width, maxWidth)));
+  };
+
+  const handlePointerEnd = (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    startRef.current = null;
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const direction = event.key === 'ArrowRight' ? 1 : -1;
+    onResize(Math.max(minWidth, Math.min(cardWidth + direction * 20, maxWidth)));
+  };
+
+  return (
+    <button
+      type="button"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={`Resize story card from ${side} edge`}
+      aria-valuemin={minWidth}
+      aria-valuemax={maxWidth}
+      aria-valuenow={Math.round(cardWidth)}
+      data-capture-hide="true"
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerEnd}
+      onPointerCancel={handlePointerEnd}
+      onKeyDown={handleKeyDown}
+      className="absolute inset-y-0 z-30 w-6 touch-none cursor-ew-resize bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-400/50"
+      style={{
+        left:
+          side === 'left'
+            ? `calc(50% - ${cardWidth / 2}px - 12px)`
+            : `calc(50% + ${cardWidth / 2}px - 12px)`,
+      }}
+    />
+  );
+}
 
 interface WrappedPlayerProps {
   events: UnifiedEvent[];
@@ -49,14 +115,21 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
     return window.innerWidth;
   });
   const layoutWidth = Math.min(stageWidth, MAX_STAGE_WIDTH);
-  const defaultCardSize =
-    (Math.min(DEFAULT_CARD_WIDTH, layoutWidth - 24) / layoutWidth) * 100;
-  const minimumCardSize = Math.min(MIN_CARD_WIDTH / layoutWidth * 100, 100);
-  const spacerSize = (100 - defaultCardSize) / 2;
+  const maxCardWidth = Math.min(MAX_CARD_WIDTH, layoutWidth - 24);
+  const minCardWidth = Math.min(MIN_CARD_WIDTH, maxCardWidth);
+  const [cardWidth, setCardWidth] = useState(() =>
+    Math.min(DEFAULT_CARD_WIDTH, Math.max(MIN_CARD_WIDTH, layoutWidth - 24)),
+  );
 
   useEffect(() => {
     const onResize = () => {
-      setStageWidth(window.innerWidth);
+      const width = window.innerWidth;
+      const nextLayoutWidth = Math.min(width, MAX_STAGE_WIDTH);
+      const nextMaxCardWidth = Math.min(MAX_CARD_WIDTH, nextLayoutWidth - 24);
+      setStageWidth(width);
+      setCardWidth((current) =>
+        Math.min(current, Math.max(MIN_CARD_WIDTH, nextMaxCardWidth)),
+      );
     };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
@@ -179,34 +252,25 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
 
       <div className="relative z-10 flex h-full w-full sm:px-0">
         {stageWidth >= DESKTOP_BREAKPOINT ? (
-          <ResizablePanelGroup
-            direction="horizontal"
-            className="mx-auto flex h-full w-full max-w-[1180px]"
-          >
-            <ResizablePanel
-              defaultSize={spacerSize}
-              minSize={0}
+          <div className="relative mx-auto flex h-full w-full max-w-[1180px] justify-center">
+            <div className="flex h-full min-w-0 flex-col" style={{ width: `${cardWidth}px` }}>
+              <CardContent {...cardContentProps} />
+            </div>
+            <SymmetricResizeHandle
+              side="left"
+              cardWidth={cardWidth}
+              minWidth={minCardWidth}
+              maxWidth={maxCardWidth}
+              onResize={setCardWidth}
             />
-            <ResizableHandle
-              aria-label="Resize story card"
-              className="bg-transparent transition-colors after:bg-transparent hover:after:bg-border/70 data-[resize-handle-active]:after:bg-foreground/60"
+            <SymmetricResizeHandle
+              side="right"
+              cardWidth={cardWidth}
+              minWidth={minCardWidth}
+              maxWidth={maxCardWidth}
+              onResize={setCardWidth}
             />
-            <ResizablePanel
-              defaultSize={defaultCardSize}
-              minSize={minimumCardSize}
-              maxSize={Math.min(MAX_CARD_WIDTH / layoutWidth * 100, 100)}
-              className="min-w-0"
-            >
-              <div className="flex h-full min-w-0 flex-col">
-                <CardContent {...cardContentProps} />
-              </div>
-            </ResizablePanel>
-            <ResizableHandle
-              aria-label="Resize story card"
-              className="bg-transparent transition-colors after:bg-transparent hover:after:bg-border/70 data-[resize-handle-active]:after:bg-foreground/60"
-            />
-            <ResizablePanel defaultSize={spacerSize} minSize={0} />
-          </ResizablePanelGroup>
+          </div>
         ) : null}
 
         {stageWidth < DESKTOP_BREAKPOINT && (
