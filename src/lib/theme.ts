@@ -11,10 +11,6 @@ const FONT_STORAGE_KEY = 'local-wrapped-font';
 
 const DEFAULTS: ThemePrefs = { mode: 'dark', font: 'schibsted' };
 
-const FONT_FACE_URL =
-  'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600&family=Schibsted+Grotesk:wght@400;600&display=swap';
-
-let fontStyleElement: HTMLStyleElement | null = null;
 
 export function loadPrefs(): ThemePrefs {
   if (typeof window === 'undefined') return DEFAULTS;
@@ -46,29 +42,8 @@ export function applyTheme(prefs: ThemePrefs): void {
   const root = document.documentElement;
   root.setAttribute('data-theme', prefs.mode);
   root.setAttribute('data-font', prefs.font);
+  root.classList.toggle('dark', prefs.mode === 'dark');
   root.style.colorScheme = prefs.mode;
-  loadGoogleFonts();
-}
-
-/**
- * Injects the Google Fonts stylesheet once. Fonts are served from Google Fonts
- * and selected by the user; the CSP in index.html allows fonts.googleapis.com
- * (styles) and fonts.gstatic.com (font files) only.
- */
-function loadGoogleFonts(): void {
-  if (typeof document === 'undefined' || fontStyleElement) return;
-  const existing = document.querySelector('link[data-lw-fonts]');
-  if (existing) {
-    fontStyleElement = existing as unknown as HTMLStyleElement;
-    return;
-  }
-  const link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = FONT_FACE_URL;
-  link.setAttribute('data-lw-fonts', 'true');
-  link.crossOrigin = 'anonymous';
-  document.head.appendChild(link);
-  fontStyleElement = link as unknown as HTMLStyleElement;
 }
 
 export const FONT_LABELS: Record<FontId, string> = {

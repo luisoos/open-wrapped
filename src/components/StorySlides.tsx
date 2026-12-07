@@ -43,12 +43,12 @@ const SOURCE_LABELS: Record<string, string> = {
 
 function Brand({ slide, year }: { slide: StorySlide; year: number }) {
   return (
-    <Reveal className="flex shrink-0 items-center justify-between pr-10">
-      <div className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-[0.22em] text-[var(--lw-text)]/70">
-        <BrandMark size={13} accent={slide.theme.accent} />
+    <Reveal className="flex min-w-0 shrink-0 items-center justify-between gap-2">
+      <div className="flex min-w-0 items-center gap-1.5 text-[9px] font-black uppercase tracking-[0.22em] text-[var(--lw-text)]/70">
+        <BrandMark size={13} accent={slide.theme.accent} className="shrink-0" />
         local-wrapped
       </div>
-      <span className="rounded-full border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] px-2 py-1 text-[9px] font-black tabular-nums tracking-[0.16em] text-[var(--lw-text)]/70">
+      <span className="shrink-0 whitespace-nowrap rounded-full border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] px-2 py-1 text-[9px] font-black tabular-nums tracking-[0.16em] text-[var(--lw-text)]/70">
         {year}
       </span>
     </Reveal>

@@ -3,7 +3,6 @@ import { motion } from 'framer-motion';
 import { toPng } from 'html-to-image';
 import { computeAnalytics } from '../analytics/engine';
 import { buildStory } from '../lib/story';
-import { loadPrefs } from '../lib/theme';
 import type { ParseFileResult, UnifiedEvent } from '../types/events';
 import { CardContent } from './CardContent';
 import { UploadDialog } from './UploadDialog';
@@ -11,15 +10,15 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
   ResizableHandle,
-} from './ui/resizable-panel';
+} from './ui/resizable';
 
 const SLIDE_DURATION_MS = 7000;
 
 const MIN_CARD_WIDTH = 300;
 const MAX_CARD_WIDTH = 1100;
-const DESKTOP_BREAKPOINT = 640;
+const DESKTOP_BREAKPOINT = 768;
 const DEFAULT_CARD_WIDTH = 470;
-const DEFAULT_SPACER = 100;
+const MAX_STAGE_WIDTH = 1180;
 
 interface WrappedPlayerProps {
   events: UnifiedEvent[];
@@ -29,8 +28,6 @@ interface WrappedPlayerProps {
 }
 
 export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }: WrappedPlayerProps) {
-  const prefs = loadPrefs();
-  const isDark = prefs.mode === 'dark';
   const analytics = useMemo(() => computeAnalytics(events), [events]);
   const slides = useMemo(() => buildStory(analytics), [analytics]);
   const [index, setIndex] = useState(0);
@@ -51,33 +48,15 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
     if (typeof window === 'undefined') return DESKTOP_BREAKPOINT;
     return window.innerWidth;
   });
-  const [leftSpacerWidth, setLeftSpacerWidth] = useState(DEFAULT_SPACER);
-  const [cardWidth, setCardWidth] = useState(() => {
-    if (typeof window === 'undefined') return DEFAULT_CARD_WIDTH;
-    return Math.min(
-      DEFAULT_CARD_WIDTH,
-      Math.max(MIN_CARD_WIDTH, window.innerWidth - 24),
-    );
-  });
-
-  const stageWidthRef = useRef(stageWidth);
-  stageWidthRef.current = stageWidth;
-
-  const rightSpacerWidth = Math.max(
-    0,
-    stageWidth - leftSpacerWidth - cardWidth,
-  );
-
-  const clampCardWidth = (value: number, limit: number) =>
-    Math.min(Math.max(value, MIN_CARD_WIDTH), limit);
+  const layoutWidth = Math.min(stageWidth, MAX_STAGE_WIDTH);
+  const defaultCardSize =
+    (Math.min(DEFAULT_CARD_WIDTH, layoutWidth - 24) / layoutWidth) * 100;
+  const minimumCardSize = Math.min(MIN_CARD_WIDTH / layoutWidth * 100, 100);
+  const spacerSize = (100 - defaultCardSize) / 2;
 
   useEffect(() => {
     const onResize = () => {
-      const width = window.innerWidth;
-      setStageWidth(width);
-      setCardWidth((current) =>
-        clampCardWidth(current, Math.min(width - 24, MAX_CARD_WIDTH)),
-      );
+      setStageWidth(window.innerWidth);
     };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
@@ -111,13 +90,6 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
   );
 
   const togglePause = useCallback(() => setPaused((value) => !value), []);
-
-  const toggleTheme = useCallback(() => {
-    const next = isDark ? 'light' : 'dark';
-    const root = document.documentElement;
-    root.setAttribute('data-theme', next);
-    root.style.colorScheme = next;
-  }, [isDark]);
 
   useEffect(() => {
     let frame = 0;
@@ -168,8 +140,6 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
     }
   }, [cardRef, exporting, analytics.year, slide.kind]);
 
-  const maxCardWidth = Math.min(stageWidth - 24, MAX_CARD_WIDTH);
-
   const cardContentProps = {
     analytics,
     slides,
@@ -179,12 +149,10 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
     isDemo,
     paused,
     cardRef,
-    isDark,
     goNext,
     goPrev,
     goTo,
     togglePause,
-    toggleTheme,
     onRestart,
     onComplete,
     exporting,
@@ -211,61 +179,33 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
 
       <div className="relative z-10 flex h-full w-full sm:px-0">
         {stageWidth >= DESKTOP_BREAKPOINT ? (
-          <ResizablePanelGroup className="flex h-full w-full">
+          <ResizablePanelGroup
+            direction="horizontal"
+            className="mx-auto flex h-full w-full max-w-[1180px]"
+          >
             <ResizablePanel
-              className="absolute left-0 top-0 bottom-0"
-              style={{ left: 0, width: leftSpacerWidth }}
+              defaultSize={spacerSize}
+              minSize={0}
+            />
+            <ResizableHandle
+              aria-label="Resize story card"
+              className="bg-transparent transition-colors after:bg-transparent hover:after:bg-border/70 data-[resize-handle-active]:after:bg-foreground/60"
+            />
+            <ResizablePanel
+              defaultSize={defaultCardSize}
+              minSize={minimumCardSize}
+              maxSize={Math.min(MAX_CARD_WIDTH / layoutWidth * 100, 100)}
+              className="min-w-0"
             >
-              <ResizableHandle
-                className="w-1.5 hover:bg-[var(--lw-border)] active:bg-[var(--lw-text)]"
-                onResizeMove={(deltaX) => {
-                  const nextLeft = leftSpacerWidth + deltaX;
-                  const nextCard = cardWidth - deltaX;
-                  const available = stageWidth - nextLeft - DEFAULT_SPACER;
-                  if (
-                    nextCard < MIN_CARD_WIDTH ||
-                    available < MIN_CARD_WIDTH + DEFAULT_SPACER
-                  )
-                    return;
-                  setLeftSpacerWidth(nextLeft);
-                  setCardWidth(clampCardWidth(nextCard, maxCardWidth));
-                }}
-              />
-            </ResizablePanel>
-
-            <ResizablePanel className="shrink-0">
-              <div
-                className="flex h-full flex-col"
-                style={{
-                  width: `${cardWidth}px`,
-                  marginLeft: `${leftSpacerWidth}px`,
-                  marginRight: `${rightSpacerWidth}px`,
-                }}
-              >
+              <div className="flex h-full min-w-0 flex-col">
                 <CardContent {...cardContentProps} />
               </div>
             </ResizablePanel>
-
-            <ResizablePanel
-              className="absolute right-0 top-0 bottom-0"
-              style={{ right: 0, width: rightSpacerWidth }}
-            >
-              <ResizableHandle
-                className="w-1.5 hover:bg-[var(--lw-border)] active:bg-[var(--lw-text)]"
-                onResizeMove={(deltaX) => {
-                  const nextRight = rightSpacerWidth - deltaX;
-                  const nextCard = cardWidth + deltaX;
-                  const available =
-                    stageWidth - DEFAULT_SPACER - nextRight;
-                  if (
-                    nextCard < MIN_CARD_WIDTH ||
-                    available < MIN_CARD_WIDTH + DEFAULT_SPACER
-                  )
-                    return;
-                  setCardWidth(clampCardWidth(nextCard, maxCardWidth));
-                }}
-              />
-            </ResizablePanel>
+            <ResizableHandle
+              aria-label="Resize story card"
+              className="bg-transparent transition-colors after:bg-transparent hover:after:bg-border/70 data-[resize-handle-active]:after:bg-foreground/60"
+            />
+            <ResizablePanel defaultSize={spacerSize} minSize={0} />
           </ResizablePanelGroup>
         ) : null}
 

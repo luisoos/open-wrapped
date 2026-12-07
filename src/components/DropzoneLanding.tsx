@@ -463,7 +463,7 @@ function MiniWrappedPreview({ analytics, onLaunch }: { analytics: Analytics; onL
   return (
     <div className="min-w-0">
       <div className="relative mx-auto w-full max-w-[22rem]">
-        <div className="overflow-hidden rounded-[1.7rem] border border-[var(--lw-border)] bg-[var(--lw-surface)] p-1.5 shadow-[var(--lw-shadow)]" data-theme="dark">
+        <div className="dark story-surface overflow-hidden rounded-[1.7rem] border border-[var(--lw-border)] bg-[var(--lw-surface)] p-1.5 shadow-[var(--lw-shadow)]">
           <div className="relative aspect-[9/16] overflow-hidden rounded-[1.3rem]" style={{ background: theme.background }}>
             <div
               aria-hidden
@@ -674,7 +674,7 @@ export function DropzoneLanding({ onComplete, onDemo }: DropzoneLandingProps) {
             >
               Export guide
             </button>
-            <ThemeSwitcher className="h-8 w-8" placement="bottom" />
+            <ThemeSwitcher className="size-8" />
             <a
               href="https://github.com/luisoos/open-wrapped"
               target="_blank"

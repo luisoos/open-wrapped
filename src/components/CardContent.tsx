@@ -4,17 +4,16 @@ import {
   ChevronRight,
   Download,
   Loader2,
-  Moon,
   Pause,
   Play,
   RotateCcw,
-  Sun,
   Upload,
 } from 'lucide-react';
 import type { Analytics } from '../analytics/engine';
 import type { StorySlide } from '../lib/story';
 import type { ParseFileResult, UnifiedEvent } from '../types/events';
 import { SlideContent } from './StorySlides';
+import { ThemeSwitcher } from './ThemeSwitcher';
 import { Button } from './ui/button';
 
 interface CardContentProps {
@@ -26,12 +25,10 @@ interface CardContentProps {
   isDemo: boolean;
   paused: boolean;
   cardRef: React.Ref<HTMLDivElement>;
-  isDark: boolean;
   goNext: () => void;
   goPrev: () => void;
   goTo: (target: number) => void;
   togglePause: () => void;
-  toggleTheme: () => void;
   onRestart: () => void;
   onComplete?: (events: UnifiedEvent[], results: ParseFileResult[]) => void;
   exporting: boolean;
@@ -49,12 +46,10 @@ export function CardContent({
   isDemo,
   paused,
   cardRef,
-  isDark,
   goNext,
   goPrev,
   goTo,
   togglePause,
-  toggleTheme,
   onRestart,
   onComplete,
   exporting,
@@ -100,10 +95,10 @@ export function CardContent({
           className="mt-2 flex shrink-0 items-center justify-between gap-2 rounded-full border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] px-2.5 py-1.5"
         >
           <p className="min-w-0 truncate text-[9px] font-medium tracking-[-0.01em]">
-            <span className={isDark ? 'font-bold uppercase tracking-[0.14em] text-amber-200/90' : 'font-bold uppercase tracking-[0.14em] text-amber-700'}>
+            <span className="font-bold uppercase tracking-[0.14em] text-amber-700 dark:text-amber-200/90">
               Demo
             </span>
-            <span className={isDark ? 'mx-1.5 text-[var(--lw-text)]/20' : 'mx-1.5 text-[var(--lw-text-muted)]/40'}>
+            <span className="mx-1.5 text-muted-foreground/60">
               ·
             </span>
             Synthetic sample year — no files uploaded
@@ -127,8 +122,7 @@ export function CardContent({
       >
         <div
           ref={cardRef}
-          data-theme="dark"
-          className="relative h-full w-full overflow-hidden bg-[var(--lw-surface)] sm:rounded-[2rem]"
+          className="dark story-surface relative h-full w-full overflow-hidden bg-[var(--lw-surface)] sm:rounded-[2rem]"
           style={{ background: slide.theme.background }}
         >
           <div
@@ -230,17 +224,9 @@ export function CardContent({
             <ChevronRight size={17} />
           </Button>
         </div>
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={toggleTheme}
-          aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-          className="rounded-full"
-        >
-          {isDark ? <Sun size={15} /> : <Moon size={15} />}
-        </Button>
+        <ThemeSwitcher className="size-8" />
         <div className="flex min-w-0 items-center gap-1.5">
-          <span className="hidden text-[9px] font-bold uppercase tracking-[0.18em] text-[var(--lw-text)]/35 tabular-nums sm:inline">
+          <span className="hidden text-[9px] font-bold uppercase tracking-[0.18em] text-foreground/70 tabular-nums sm:inline">
             {String(index + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
           </span>
           <Button

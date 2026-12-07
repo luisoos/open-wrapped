@@ -87,6 +87,43 @@
   --lw-rule: rgba(255, 255, 255, 0.06);
 }
 
+/* Story cards remain dark by design, independent of the app shell theme. */
+.story-surface {
+  color-scheme: dark;
+  color: var(--lw-text);
+  --background: 222.2 84% 4.9%;
+  --foreground: 210 40% 98%;
+  --card: 222.2 84% 4.9%;
+  --card-foreground: 210 40% 98%;
+  --popover: 222.2 84% 4.9%;
+  --popover-foreground: 210 40% 98%;
+  --primary: 210 40% 98%;
+  --primary-foreground: 222.2 47.4% 11.2%;
+  --secondary: 217.2 32.6% 17.5%;
+  --secondary-foreground: 210 40% 98%;
+  --muted: 217.2 32.6% 17.5%;
+  --muted-foreground: 215 20.2% 65.1%;
+  --accent: 217.2 32.6% 17.5%;
+  --accent-foreground: 210 40% 98%;
+  --border: 217.2 32.6% 17.5%;
+  --input: 217.2 32.6% 17.5%;
+  --ring: 210 40% 98%;
+  --lw-bg: #09090b;
+  --lw-bg-secondary: #0a0a0d;
+  --lw-surface: #0e0e11;
+  --lw-surface-strong: #121216;
+  --lw-text: #fafafa;
+  --lw-text-muted: #a1a1aa;
+  --lw-text-soft: #4d4d55;
+  --lw-inverse: #fafafa;
+  --lw-border: rgba(255, 255, 255, 0.1);
+  --lw-border-soft: rgba(255, 255, 255, 0.06);
+  --lw-glass: rgba(255, 255, 255, 0.09);
+  --lw-shadow: 0 28px 90px -36px rgba(0, 0, 0, 0.95);
+  --lw-shadow-strong: 0 32px 90px rgba(0, 0, 0, 0.7);
+  --lw-rule: rgba(255, 255, 255, 0.06);
+}
+
 html,
 body,
 #root {
