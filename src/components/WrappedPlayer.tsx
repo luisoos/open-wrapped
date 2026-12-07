@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { toPng } from 'html-to-image';
 import { ChevronLeft, ChevronRight, Download, Loader2, Pause, Play, RotateCcw, Upload } from 'lucide-react';
@@ -10,6 +10,11 @@ import { SlideContent } from './StorySlides';
 import { UploadDialog } from './UploadDialog';
 
 const SLIDE_DURATION_MS = 7000;
+
+const MIN_CARD_WIDTH = 300;
+const MAX_CARD_WIDTH = 1100;
+const DESKTOP_BREAKPOINT = 640;
+const DEFAULT_CARD_WIDTH = 470;
 
 interface WrappedPlayerProps {
   events: UnifiedEvent[];
@@ -38,6 +43,40 @@ const slideVariants = {
   }),
 };
 
+function ResizeHandle({
+  side,
+  active,
+  style,
+  onPointerDown,
+}: {
+  side: 'left' | 'right';
+  active: boolean;
+  style?: CSSProperties;
+  onPointerDown: (event: PointerEvent) => void;
+}) {
+  return (
+    <div
+      data-capture-hide="true"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={
+        side === 'left'
+          ? 'Resize story card — left border'
+          : 'Resize story card — right border'
+      }
+      style={style}
+      onPointerDown={(event) => onPointerDown(event as unknown as PointerEvent)}
+      className={`pointer-events-auto absolute inset-y-0 z-[60] flex items-center justify-center select-none touch-none w-3 transition-all duration-200 cursor-ew-resize ${
+        active
+          ? 'bg-[var(--lw-text)] hover:w-5'
+          : 'bg-[var(--lw-border-soft)] hover:bg-[var(--lw-border)] hover:w-5'
+      }`}
+    >
+      <div className="h-[45%] w-[1px] rounded-full mx-auto bg-[var(--lw-border-soft)]" />
+    </div>
+  );
+}
+
 export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }: WrappedPlayerProps) {
   const analytics = useMemo(() => computeAnalytics(events), [events]);
   const slides = useMemo(() => buildStory(analytics), [analytics]);
@@ -54,6 +93,82 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
   const progressRef = useRef(0);
 
   const slide = slides[Math.min(index, slides.length - 1)];
+
+  const [stageWidth, setStageWidth] = useState(() => {
+    if (typeof window === 'undefined') return DESKTOP_BREAKPOINT;
+    return window.innerWidth;
+  });
+  const [cardWidth, setCardWidth] = useState(() => {
+    if (typeof window === 'undefined') return DEFAULT_CARD_WIDTH;
+    return Math.min(
+      DEFAULT_CARD_WIDTH,
+      Math.max(MIN_CARD_WIDTH, window.innerWidth - 24),
+    );
+  });
+
+  const stageWidthRef = useRef(stageWidth);
+  stageWidthRef.current = stageWidth;
+  const startXRef = useRef(0);
+  const startWidthRef = useRef(0);
+  const activeSideRef = useRef<'left' | 'right'>('right');
+  const isResizingRef = useRef(false);
+
+  const clampCardWidth = (value: number, limit: number) =>
+    Math.min(Math.max(value, MIN_CARD_WIDTH), limit);
+
+  useEffect(() => {
+    const onResize = () => {
+      const width = window.innerWidth;
+      setStageWidth(width);
+      setCardWidth((current) =>
+        clampCardWidth(current, Math.min(width - 24, MAX_CARD_WIDTH)),
+      );
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  useEffect(() => {
+    const onMove = (event: PointerEvent) => {
+      if (!isResizingRef.current) return;
+      const delta =
+        activeSideRef.current === 'right'
+          ? event.clientX - startXRef.current
+          : startXRef.current - event.clientX;
+      setCardWidth((current) =>
+        clampCardWidth(
+          current + delta,
+          Math.min(stageWidthRef.current - 24, MAX_CARD_WIDTH),
+        ),
+      );
+    };
+    const onStop = () => {
+      if (!isResizingRef.current) return;
+      isResizingRef.current = false;
+      document.documentElement.style.userSelect = '';
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onStop);
+    window.addEventListener('pointercancel', onStop);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onStop);
+      window.removeEventListener('pointercancel', onStop);
+    };
+  }, []);
+
+  const startResize = useCallback(
+    (side: 'left' | 'right') => (event: PointerEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      isResizingRef.current = true;
+      activeSideRef.current = side;
+      startXRef.current = event.clientX;
+      startWidthRef.current = cardWidth;
+      document.documentElement.style.userSelect = 'none';
+    },
+    [cardWidth],
+  );
 
   useEffect(() => {
     pausedRef.current = paused;
@@ -155,6 +270,8 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
     holdRef.current = false;
   };
 
+  const cardMargin = Math.max(12, (stageWidth - cardWidth) / 2);
+
   return (
     <main className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[var(--lw-bg)] text-[var(--lw-text)]">
       <div
@@ -171,7 +288,31 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
         style={{ backgroundColor: slide.theme.accent }}
       />
 
-      <div className="relative z-10 mx-auto flex h-full w-full max-w-[470px] flex-col px-3 pb-2 pt-3 sm:w-[min(470px,calc((100dvh-96px)*0.5625))] sm:px-0 sm:py-4">
+      <div className="relative z-10 flex h-full w-full sm:px-0">
+        {stageWidth >= DESKTOP_BREAKPOINT ? (
+          <ResizeHandle
+            side="left"
+            active={isResizingRef.current}
+            style={{ left: `${cardMargin}px` }}
+            onPointerDown={(event) =>
+              startResize('left')(event as unknown as PointerEvent)
+            }
+          />
+        ) : null}
+        <div
+          className={`flex h-full flex-col px-3 pb-2 pt-3 sm:px-0 sm:py-4 ${
+            stageWidth >= DESKTOP_BREAKPOINT ? 'shrink-0' : 'flex-1 min-w-0'
+          }`}
+          style={
+            stageWidth >= DESKTOP_BREAKPOINT
+              ? {
+                  width: `${cardWidth}px`,
+                  marginLeft: `${cardMargin}px`,
+                  marginRight: `${cardMargin}px`,
+                }
+              : undefined
+          }
+        >
         <div className="flex shrink-0 gap-1.5 px-0.5">
           {slides.map((item, barIndex) => {
             const width = barIndex < index ? 100 : barIndex === index ? progress * 100 : 0;
@@ -336,6 +477,18 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
           <p className="absolute bottom-14 left-1/2 z-30 -translate-x-1/2 rounded-full border border-rose-400/30 bg-rose-500/15 px-3 py-1.5 text-[10px] text-rose-200">
             {exportError}
           </p>
+        ) : null}
+        </div>
+
+        {stageWidth >= DESKTOP_BREAKPOINT ? (
+          <ResizeHandle
+            side="right"
+            active={isResizingRef.current}
+            style={{ right: `${cardMargin}px` }}
+            onPointerDown={(event) =>
+              startResize('right')(event as unknown as PointerEvent)
+            }
+          />
         ) : null}
       </div>
 
