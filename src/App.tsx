@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DropzoneLanding } from './components/DropzoneLanding';
-import { ThemeSwitcher } from './components/ThemeSwitcher';
 import { WrappedPlayer } from './components/WrappedPlayer';
 import { demoEvents } from './data/demoDataset';
 import { applyTheme, loadPrefs } from './lib/theme';
@@ -44,7 +43,6 @@ export default function App() {
   if (events && events.length > 0) {
     return (
       <>
-        <ThemeSwitcher className="h-8 w-8" />
         <WrappedPlayer
           key={runId}
           events={events}
@@ -58,7 +56,6 @@ export default function App() {
 
   return (
     <>
-      <ThemeSwitcher className="h-8 w-8" />
       <DropzoneLanding onComplete={startStory} onDemo={startDemo} />
     </>
   );

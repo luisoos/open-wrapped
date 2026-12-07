@@ -35,6 +35,7 @@ import { THEMES } from '../lib/story';
 import type { StoryTheme } from '../lib/story';
 import type { ParseFileResult, SourceType, UnifiedEvent } from '../types/events';
 import { BrandMark } from './story-ui';
+import { ThemeSwitcher } from './ThemeSwitcher';
 
 interface DropzoneLandingProps {
   onComplete: (events: UnifiedEvent[], results: ParseFileResult[]) => void;
@@ -673,6 +674,7 @@ export function DropzoneLanding({ onComplete, onDemo }: DropzoneLandingProps) {
             >
               Export guide
             </button>
+            <ThemeSwitcher className="h-8 w-8" placement="bottom" />
             <a
               href="https://github.com/luisoos/open-wrapped"
               target="_blank"

@@ -7,6 +7,7 @@ import { buildStory } from '../lib/story';
 import { loadPrefs } from '../lib/theme';
 import type { ParseFileResult, UnifiedEvent } from '../types/events';
 import { SlideContent } from './StorySlides';
+import { ThemeSwitcher } from './ThemeSwitcher';
 import { UploadDialog } from './UploadDialog';
 
 const SLIDE_DURATION_MS = 7000;
@@ -45,17 +46,57 @@ const slideVariants = {
 
 function ResizeHandle({
   side,
-  active,
+  cardWidth,
   style,
-  onPointerDown,
+  onResize,
 }: {
   side: 'left' | 'right';
-  active: boolean;
+  cardWidth: number;
   style?: CSSProperties;
-  onPointerDown: (event: PointerEvent) => void;
+  onResize: (width: number) => void;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const isResizingRef = useRef(false);
+  const [active, setActive] = useState(false);
+  const startX = useRef(0);
+  const startWidth = useRef(0);
+
+  const onPointerMove = useCallback(
+    (event: PointerEvent) => {
+      if (!isResizingRef.current) return;
+      event.preventDefault();
+      const delta =
+        side === 'right' ? event.clientX - startX.current : startX.current - event.clientX;
+      onResize(startWidth.current + delta);
+    },
+    [side, onResize],
+  );
+
+  const onPointerUp = useCallback(
+    (event: PointerEvent) => {
+      if (!isResizingRef.current) return;
+      const el = ref.current;
+      if (el) el.releasePointerCapture(event.pointerId);
+      isResizingRef.current = false;
+      setActive(false);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+    };
+  }, [onPointerMove, onPointerUp]);
+
   return (
     <div
+      ref={ref}
       data-capture-hide="true"
       role="separator"
       aria-orientation="vertical"
@@ -65,7 +106,17 @@ function ResizeHandle({
           : 'Resize story card — right border'
       }
       style={style}
-      onPointerDown={(event) => onPointerDown(event as unknown as PointerEvent)}
+      onPointerDown={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const el = ref.current;
+        if (!el) return;
+        el.setPointerCapture(event.pointerId);
+        isResizingRef.current = true;
+        setActive(true);
+        startX.current = event.clientX;
+        startWidth.current = cardWidth;
+      }}
       className={`pointer-events-auto absolute inset-y-0 z-[60] flex items-center justify-center select-none touch-none w-3 transition-all duration-200 cursor-ew-resize ${
         active
           ? 'bg-[var(--lw-text)] hover:w-5'
@@ -108,10 +159,6 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
 
   const stageWidthRef = useRef(stageWidth);
   stageWidthRef.current = stageWidth;
-  const startXRef = useRef(0);
-  const startWidthRef = useRef(0);
-  const activeSideRef = useRef<'left' | 'right'>('right');
-  const isResizingRef = useRef(false);
 
   const clampCardWidth = (value: number, limit: number) =>
     Math.min(Math.max(value, MIN_CARD_WIDTH), limit);
@@ -127,48 +174,6 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
-
-  useEffect(() => {
-    const onMove = (event: PointerEvent) => {
-      if (!isResizingRef.current) return;
-      const delta =
-        activeSideRef.current === 'right'
-          ? event.clientX - startXRef.current
-          : startXRef.current - event.clientX;
-      setCardWidth((current) =>
-        clampCardWidth(
-          current + delta,
-          Math.min(stageWidthRef.current - 24, MAX_CARD_WIDTH),
-        ),
-      );
-    };
-    const onStop = () => {
-      if (!isResizingRef.current) return;
-      isResizingRef.current = false;
-      document.documentElement.style.userSelect = '';
-    };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onStop);
-    window.addEventListener('pointercancel', onStop);
-    return () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onStop);
-      window.removeEventListener('pointercancel', onStop);
-    };
-  }, []);
-
-  const startResize = useCallback(
-    (side: 'left' | 'right') => (event: PointerEvent) => {
-      event.preventDefault();
-      event.stopPropagation();
-      isResizingRef.current = true;
-      activeSideRef.current = side;
-      startXRef.current = event.clientX;
-      startWidthRef.current = cardWidth;
-      document.documentElement.style.userSelect = 'none';
-    },
-    [cardWidth],
-  );
 
   useEffect(() => {
     pausedRef.current = paused;
@@ -292,10 +297,10 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
         {stageWidth >= DESKTOP_BREAKPOINT ? (
           <ResizeHandle
             side="left"
-            active={isResizingRef.current}
+            cardWidth={cardWidth}
             style={{ left: `${cardMargin}px` }}
-            onPointerDown={(event) =>
-              startResize('left')(event as unknown as PointerEvent)
+            onResize={(width) =>
+              setCardWidth(clampCardWidth(width, Math.min(stageWidthRef.current - 24, MAX_CARD_WIDTH)))
             }
           />
         ) : null}
@@ -459,6 +464,7 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
               <ChevronRight size={17} />
             </button>
           </div>
+          <ThemeSwitcher className="h-8 w-8" placement="top" />
           <div className="flex min-w-0 items-center gap-1.5">
             <span className="hidden text-[9px] font-bold uppercase tracking-[0.18em] text-[var(--lw-text)]/35 tabular-nums sm:inline">
               {String(index + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
@@ -483,10 +489,10 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
         {stageWidth >= DESKTOP_BREAKPOINT ? (
           <ResizeHandle
             side="right"
-            active={isResizingRef.current}
+            cardWidth={cardWidth}
             style={{ right: `${cardMargin}px` }}
-            onPointerDown={(event) =>
-              startResize('right')(event as unknown as PointerEvent)
+            onResize={(width) =>
+              setCardWidth(clampCardWidth(width, Math.min(stageWidthRef.current - 24, MAX_CARD_WIDTH)))
             }
           />
         ) : null}
