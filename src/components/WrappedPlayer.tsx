@@ -1,14 +1,17 @@
-import { CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import { toPng } from 'html-to-image';
-import { ChevronLeft, ChevronRight, Download, Loader2, Pause, Play, RotateCcw, Upload } from 'lucide-react';
 import { computeAnalytics } from '../analytics/engine';
 import { buildStory } from '../lib/story';
 import { loadPrefs } from '../lib/theme';
 import type { ParseFileResult, UnifiedEvent } from '../types/events';
-import { SlideContent } from './StorySlides';
-import { ThemeSwitcher } from './ThemeSwitcher';
+import { CardContent } from './CardContent';
 import { UploadDialog } from './UploadDialog';
+import {
+  ResizablePanel,
+  ResizablePanelGroup,
+  ResizableHandle,
+} from './ui/resizable-panel';
 
 const SLIDE_DURATION_MS = 7000;
 
@@ -16,6 +19,7 @@ const MIN_CARD_WIDTH = 300;
 const MAX_CARD_WIDTH = 1100;
 const DESKTOP_BREAKPOINT = 640;
 const DEFAULT_CARD_WIDTH = 470;
+const DEFAULT_SPACER = 100;
 
 interface WrappedPlayerProps {
   events: UnifiedEvent[];
@@ -24,111 +28,9 @@ interface WrappedPlayerProps {
   onComplete?: (events: UnifiedEvent[], results: ParseFileResult[]) => void;
 }
 
-const slideVariants = {
-  enter: (direction: number) => ({
-    x: direction >= 0 ? '92%' : '-92%',
-    scale: 0.96,
-    opacity: 0,
-  }),
-  center: {
-    x: 0,
-    scale: 1,
-    opacity: 1,
-    transition: { type: 'spring' as const, stiffness: 230, damping: 28, mass: 0.9 },
-  },
-  exit: (direction: number) => ({
-    x: direction >= 0 ? '-52%' : '52%',
-    scale: 0.965,
-    opacity: 0,
-    transition: { duration: 0.32 },
-  }),
-};
-
-function ResizeHandle({
-  side,
-  cardWidth,
-  style,
-  onResize,
-}: {
-  side: 'left' | 'right';
-  cardWidth: number;
-  style?: CSSProperties;
-  onResize: (width: number) => void;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const isResizingRef = useRef(false);
-  const [active, setActive] = useState(false);
-  const startX = useRef(0);
-  const startWidth = useRef(0);
-
-  const onPointerMove = useCallback(
-    (event: PointerEvent) => {
-      if (!isResizingRef.current) return;
-      event.preventDefault();
-      const delta =
-        side === 'right' ? event.clientX - startX.current : startX.current - event.clientX;
-      onResize(startWidth.current + delta);
-    },
-    [side, onResize],
-  );
-
-  const onPointerUp = useCallback(
-    (event: PointerEvent) => {
-      if (!isResizingRef.current) return;
-      const el = ref.current;
-      if (el) el.releasePointerCapture(event.pointerId);
-      isResizingRef.current = false;
-      setActive(false);
-    },
-    [],
-  );
-
-  useEffect(() => {
-    window.addEventListener('pointermove', onPointerMove);
-    window.addEventListener('pointerup', onPointerUp);
-    window.addEventListener('pointercancel', onPointerUp);
-    return () => {
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', onPointerUp);
-      window.removeEventListener('pointercancel', onPointerUp);
-    };
-  }, [onPointerMove, onPointerUp]);
-
-  return (
-    <div
-      ref={ref}
-      data-capture-hide="true"
-      role="separator"
-      aria-orientation="vertical"
-      aria-label={
-        side === 'left'
-          ? 'Resize story card — left border'
-          : 'Resize story card — right border'
-      }
-      style={style}
-      onPointerDown={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        const el = ref.current;
-        if (!el) return;
-        el.setPointerCapture(event.pointerId);
-        isResizingRef.current = true;
-        setActive(true);
-        startX.current = event.clientX;
-        startWidth.current = cardWidth;
-      }}
-      className={`pointer-events-auto absolute inset-y-0 z-[60] flex items-center justify-center select-none touch-none w-3 transition-all duration-200 cursor-ew-resize ${
-        active
-          ? 'bg-[var(--lw-text)] hover:w-5'
-          : 'bg-[var(--lw-border-soft)] hover:bg-[var(--lw-border)] hover:w-5'
-      }`}
-    >
-      <div className="h-[45%] w-[1px] rounded-full mx-auto bg-[var(--lw-border-soft)]" />
-    </div>
-  );
-}
-
 export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }: WrappedPlayerProps) {
+  const prefs = loadPrefs();
+  const isDark = prefs.mode === 'dark';
   const analytics = useMemo(() => computeAnalytics(events), [events]);
   const slides = useMemo(() => buildStory(analytics), [analytics]);
   const [index, setIndex] = useState(0);
@@ -149,6 +51,7 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
     if (typeof window === 'undefined') return DESKTOP_BREAKPOINT;
     return window.innerWidth;
   });
+  const [leftSpacerWidth, setLeftSpacerWidth] = useState(DEFAULT_SPACER);
   const [cardWidth, setCardWidth] = useState(() => {
     if (typeof window === 'undefined') return DEFAULT_CARD_WIDTH;
     return Math.min(
@@ -159,6 +62,11 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
 
   const stageWidthRef = useRef(stageWidth);
   stageWidthRef.current = stageWidth;
+
+  const rightSpacerWidth = Math.max(
+    0,
+    stageWidth - leftSpacerWidth - cardWidth,
+  );
 
   const clampCardWidth = (value: number, limit: number) =>
     Math.min(Math.max(value, MIN_CARD_WIDTH), limit);
@@ -204,6 +112,13 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
 
   const togglePause = useCallback(() => setPaused((value) => !value), []);
 
+  const toggleTheme = useCallback(() => {
+    const next = isDark ? 'light' : 'dark';
+    const root = document.documentElement;
+    root.setAttribute('data-theme', next);
+    root.style.colorScheme = next;
+  }, [isDark]);
+
   useEffect(() => {
     let frame = 0;
     let start = performance.now();
@@ -230,25 +145,7 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
     return () => cancelAnimationFrame(frame);
   }, [index, slides.length]);
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (event.key === 'ArrowRight') {
-        event.preventDefault();
-        goNext();
-      } else if (event.key === 'ArrowLeft') {
-        event.preventDefault();
-        goPrev();
-      } else if (event.code === 'Space') {
-        event.preventDefault();
-        togglePause();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [goNext, goPrev, togglePause]);
-
-  const exportPng = async () => {
+  const exportPng = useCallback(async () => {
     if (!cardRef.current || exporting) return;
     setExporting(true);
     setExportError(null);
@@ -256,7 +153,7 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
       const dataUrl = await toPng(cardRef.current, {
         pixelRatio: 2,
         cacheBust: true,
-        backgroundColor: loadPrefs().mode === 'light' ? '#ffffff' : '#09090B',
+        backgroundColor: '#09090B',
         skipFonts: true,
         filter: (node) => !(node instanceof HTMLElement && node.dataset.captureHide === 'true'),
       });
@@ -269,13 +166,32 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
     } finally {
       setExporting(false);
     }
-  };
+  }, [cardRef, exporting, analytics.year, slide.kind]);
 
-  const releaseHold = () => {
-    holdRef.current = false;
-  };
+  const maxCardWidth = Math.min(stageWidth - 24, MAX_CARD_WIDTH);
 
-  const cardMargin = Math.max(12, (stageWidth - cardWidth) / 2);
+  const cardContentProps = {
+    analytics,
+    slides,
+    index,
+    direction,
+    progress,
+    isDemo,
+    paused,
+    cardRef,
+    isDark,
+    goNext,
+    goPrev,
+    goTo,
+    togglePause,
+    toggleTheme,
+    onRestart,
+    onComplete,
+    exporting,
+    exportPng,
+    exportError,
+    slide,
+  };
 
   return (
     <main className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[var(--lw-bg)] text-[var(--lw-text)]">
@@ -295,207 +211,71 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
 
       <div className="relative z-10 flex h-full w-full sm:px-0">
         {stageWidth >= DESKTOP_BREAKPOINT ? (
-          <ResizeHandle
-            side="left"
-            cardWidth={cardWidth}
-            style={{ left: `${cardMargin}px` }}
-            onResize={(width) =>
-              setCardWidth(clampCardWidth(width, Math.min(stageWidthRef.current - 24, MAX_CARD_WIDTH)))
-            }
-          />
-        ) : null}
-        <div
-          className={`flex h-full flex-col px-3 pb-2 pt-3 sm:px-0 sm:py-4 ${
-            stageWidth >= DESKTOP_BREAKPOINT ? 'shrink-0' : 'flex-1 min-w-0'
-          }`}
-          style={
-            stageWidth >= DESKTOP_BREAKPOINT
-              ? {
+          <ResizablePanelGroup className="flex h-full w-full">
+            <ResizablePanel
+              className="absolute left-0 top-0 bottom-0"
+              style={{ left: 0, width: leftSpacerWidth }}
+            >
+              <ResizableHandle
+                className="w-1.5 hover:bg-[var(--lw-border)] active:bg-[var(--lw-text)]"
+                onResizeMove={(deltaX) => {
+                  const nextLeft = leftSpacerWidth + deltaX;
+                  const nextCard = cardWidth - deltaX;
+                  const available = stageWidth - nextLeft - DEFAULT_SPACER;
+                  if (
+                    nextCard < MIN_CARD_WIDTH ||
+                    available < MIN_CARD_WIDTH + DEFAULT_SPACER
+                  )
+                    return;
+                  setLeftSpacerWidth(nextLeft);
+                  setCardWidth(clampCardWidth(nextCard, maxCardWidth));
+                }}
+              />
+            </ResizablePanel>
+
+            <ResizablePanel className="shrink-0">
+              <div
+                className="flex h-full flex-col"
+                style={{
                   width: `${cardWidth}px`,
-                  marginLeft: `${cardMargin}px`,
-                  marginRight: `${cardMargin}px`,
-                }
-              : undefined
-          }
-        >
-        <div className="flex shrink-0 gap-1.5 px-0.5">
-          {slides.map((item, barIndex) => {
-            const width = barIndex < index ? 100 : barIndex === index ? progress * 100 : 0;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                aria-label={`Go to slide ${barIndex + 1}`}
-                onClick={() => goTo(barIndex)}
-                className="group relative h-1 flex-1 overflow-hidden rounded-full bg-[var(--lw-surface-strong)]"
+                  marginLeft: `${leftSpacerWidth}px`,
+                  marginRight: `${rightSpacerWidth}px`,
+                }}
               >
-                <span
-                  className="absolute inset-y-0 left-0 rounded-full"
-                  style={{ width: `${width}%`, backgroundColor: barIndex <= index ? slide.theme.accent : 'transparent' }}
-                />
-              </button>
-            );
-          })}
-        </div>
+                <CardContent {...cardContentProps} />
+              </div>
+            </ResizablePanel>
 
-        {isDemo ? (
-          <div className="mt-2 flex shrink-0 items-center justify-between gap-2 rounded-full border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] px-2.5 py-1.5">
-            <p className="min-w-0 truncate text-[9px] font-medium tracking-[-0.01em] text-[var(--lw-text)]/55">
-              <span className="font-bold uppercase tracking-[0.14em] text-amber-200/80">Demo</span>
-              <span className="mx-1.5 text-[var(--lw-text)]/20">·</span>
-              Synthetic sample year — no files uploaded
-            </p>
-            {onComplete ? (
-              <button
-                type="button"
-                onClick={() => setUploadOpen(true)}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--lw-bg-secondary)] px-2.5 py-1 text-[9px] font-semibold text-[var(--lw-inverse)] transition hover:bg-white active:scale-[0.99]"
-              >
-                <Upload size={11} />
-                Try yourself
-              </button>
-            ) : null}
-          </div>
+            <ResizablePanel
+              className="absolute right-0 top-0 bottom-0"
+              style={{ right: 0, width: rightSpacerWidth }}
+            >
+              <ResizableHandle
+                className="w-1.5 hover:bg-[var(--lw-border)] active:bg-[var(--lw-text)]"
+                onResizeMove={(deltaX) => {
+                  const nextRight = rightSpacerWidth - deltaX;
+                  const nextCard = cardWidth + deltaX;
+                  const available =
+                    stageWidth - DEFAULT_SPACER - nextRight;
+                  if (
+                    nextCard < MIN_CARD_WIDTH ||
+                    available < MIN_CARD_WIDTH + DEFAULT_SPACER
+                  )
+                    return;
+                  setCardWidth(clampCardWidth(nextCard, maxCardWidth));
+                }}
+              />
+            </ResizablePanel>
+          </ResizablePanelGroup>
         ) : null}
 
-        <div
-          className="relative mt-2.5 min-h-0 flex-1 select-none overflow-hidden border border-[var(--lw-border)] shadow-[var(--lw-shadow-strong)] sm:rounded-[2rem]"
-          onPointerDown={() => {
-            holdRef.current = true;
-          }}
-          onPointerUp={releaseHold}
-          onPointerLeave={releaseHold}
-          onPointerCancel={releaseHold}
-        >
-          <div
-            ref={cardRef}
-            className="relative h-full w-full overflow-hidden bg-[var(--lw-surface)] sm:rounded-[2rem]"
-            style={{ background: slide.theme.background }}
-          >
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -left-24 top-10 h-64 w-64 rounded-full blur-[80px]"
-              style={{ backgroundColor: slide.theme.glowA }}
-            />
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -bottom-24 -right-16 h-72 w-72 rounded-full blur-[90px]"
-              style={{ backgroundColor: slide.theme.glowB }}
-            />
-            <div
-              aria-hidden
-              className="pointer-events-none absolute inset-0 opacity-[0.05]"
-              style={{
-                backgroundImage:
-                  'linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px)',
-                backgroundSize: '38px 38px',
-              }}
-            />
-
-            <AnimatePresence initial={false} custom={direction} mode="popLayout">
-              <motion.div
-                key={slide.id}
-                custom={direction}
-                variants={slideVariants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                className="absolute inset-0 z-10"
-              >
-                <SlideContent slide={slide} analytics={analytics} />
-              </motion.div>
-            </AnimatePresence>
-
-            <button
-              type="button"
-              onClick={goPrev}
-              aria-label="Previous slide"
-              className="absolute inset-y-0 left-0 z-20 w-[18%] cursor-w-resize bg-transparent focus:outline-none focus-visible:bg-[var(--lw-surface-strong)]"
-            />
-            <button
-              type="button"
-              onClick={goNext}
-              aria-label="Next slide"
-              className="absolute inset-y-0 right-0 z-20 w-[18%] cursor-e-resize bg-transparent focus:outline-none focus-visible:bg-[var(--lw-surface-strong)]"
-            />
-
+        {stageWidth < DESKTOP_BREAKPOINT && (
+          <div className="flex h-full w-full flex-1 min-w-0 items-center justify-center px-3 pb-2 pt-3">
+            <div className="flex h-full flex-col w-full max-w-xs sm:w-[470px]">
+              <CardContent {...cardContentProps} />
+            </div>
           </div>
-        </div>
-
-        <div className="mt-3 flex justify-center">
-          <button
-            type="button"
-            onClick={exportPng}
-            disabled={exporting}
-            aria-label="Save slide as PNG"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] px-4 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--lw-text)]/60 transition hover:bg-[var(--lw-surface-strong)] hover:text-[var(--lw-text)] disabled:opacity-50 active:scale-[0.99]"
-          >
-            {exporting ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
-            <span className="hidden sm:inline">Save PNG</span>
-          </button>
-        </div>
-
-        <div className="relative z-20 mt-2 flex shrink-0 items-center justify-between gap-2 px-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={goPrev}
-              disabled={index === 0}
-              aria-label="Previous slide"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] text-[var(--lw-text)]/65 transition hover:bg-[var(--lw-surface-strong)] hover:text-[var(--lw-text)] disabled:opacity-30"
-            >
-              <ChevronLeft size={17} />
-            </button>
-            <button
-              type="button"
-              onClick={togglePause}
-              aria-label={paused ? 'Resume story' : 'Pause story'}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] text-[var(--lw-text)]/65 transition hover:bg-[var(--lw-surface-strong)] hover:text-[var(--lw-text)]"
-            >
-              {paused ? <Play size={15} /> : <Pause size={15} />}
-            </button>
-            <button
-              type="button"
-              onClick={goNext}
-              disabled={index === slides.length - 1}
-              aria-label="Next slide"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] text-[var(--lw-text)]/65 transition hover:bg-[var(--lw-surface-strong)] hover:text-[var(--lw-text)] disabled:opacity-30"
-            >
-              <ChevronRight size={17} />
-            </button>
-          </div>
-          <ThemeSwitcher className="h-8 w-8" placement="top" />
-          <div className="flex min-w-0 items-center gap-1.5">
-            <span className="hidden text-[9px] font-bold uppercase tracking-[0.18em] text-[var(--lw-text)]/35 tabular-nums sm:inline">
-              {String(index + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
-            </span>
-            <button
-              type="button"
-              onClick={onRestart}
-              className="flex h-9 items-center gap-1.5 rounded-full border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] px-3 text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--lw-text)]/60 transition hover:bg-[var(--lw-surface-strong)] hover:text-[var(--lw-text)]"
-            >
-              <RotateCcw size={12} />
-              <span className="hidden sm:inline">Start over</span>
-            </button>
-          </div>
-        </div>
-        {exportError ? (
-          <p className="absolute bottom-14 left-1/2 z-30 -translate-x-1/2 rounded-full border border-rose-400/30 bg-rose-500/15 px-3 py-1.5 text-[10px] text-rose-200">
-            {exportError}
-          </p>
-        ) : null}
-        </div>
-
-        {stageWidth >= DESKTOP_BREAKPOINT ? (
-          <ResizeHandle
-            side="right"
-            cardWidth={cardWidth}
-            style={{ right: `${cardMargin}px` }}
-            onResize={(width) =>
-              setCardWidth(clampCardWidth(width, Math.min(stageWidthRef.current - 24, MAX_CARD_WIDTH)))
-            }
-          />
-        ) : null}
+        )}
       </div>
 
       {onComplete ? (
