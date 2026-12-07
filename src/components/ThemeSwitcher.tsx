@@ -56,7 +56,7 @@ export function ThemeSwitcher({ className, placement = 'bottom' }: ThemeSwitcher
   const isBelow = placement === 'bottom';
 
   return (
-    <div className="relative inline-block shrink-0" style={{ display: 'inline-flex' }}>
+    <div className="relative inline-flex shrink-0">
       <button
         ref={anchorRef}
         type="button"
@@ -64,7 +64,7 @@ export function ThemeSwitcher({ className, placement = 'bottom' }: ThemeSwitcher
         aria-haspopup="true"
         aria-expanded={open}
         onClick={togglePopup}
-        className={`relative shrink-0 items-center justify-center rounded-lg border transition-colors duration-200 active:scale-[0.97] ${className}`}
+        className={`relative shrink-0 items-center justify-center rounded-full border transition-colors duration-200 active:scale-[0.97] ${className}`}
         style={{
           borderColor: 'var(--lw-border)',
           backgroundColor: 'var(--lw-surface)',
@@ -72,7 +72,7 @@ export function ThemeSwitcher({ className, placement = 'bottom' }: ThemeSwitcher
         }}
       >
         {isDark ? <Sun size={14} className="text-yellow-400" /> : <Moon size={14} className="text-indigo-400" />}
-        <span className="absolute -inset-px rounded-lg border border-[var(--lw-border-soft)] opacity-0 hover:opacity-100 pointer-events-none transition-opacity duration-200" />
+        <span className="absolute -inset-px rounded-full border border-[var(--lw-border-soft)] opacity-0 hover:opacity-100 pointer-events-none transition-opacity duration-200" />
       </button>
 
       {/* Popup opens where the switcher sits, anchored to the trigger button. */}
@@ -103,13 +103,6 @@ export function ThemeSwitcher({ className, placement = 'bottom' }: ThemeSwitcher
               <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--lw-text-muted)]">
                 Appearance
               </p>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-[var(--lw-border-soft)] bg-[var(--lw-bg-secondary)] text-[var(--lw-text-soft)] transition hover:bg-[var(--lw-border-soft)]"
-              >
-                <Check size={10} className="text-[var(--lw-text)]" />
-              </button>
             </div>
 
             <div className="space-y-2">

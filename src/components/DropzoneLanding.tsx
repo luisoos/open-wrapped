@@ -463,7 +463,7 @@ function MiniWrappedPreview({ analytics, onLaunch }: { analytics: Analytics; onL
   return (
     <div className="min-w-0">
       <div className="relative mx-auto w-full max-w-[22rem]">
-        <div className="overflow-hidden rounded-[1.7rem] border border-[var(--lw-border)] bg-[var(--lw-surface)] p-1.5 shadow-[var(--lw-shadow)]">
+        <div className="overflow-hidden rounded-[1.7rem] border border-[var(--lw-border)] bg-[var(--lw-surface)] p-1.5 shadow-[var(--lw-shadow)]" data-theme="dark">
           <div className="relative aspect-[9/16] overflow-hidden rounded-[1.3rem]" style={{ background: theme.background }}>
             <div
               aria-hidden
@@ -486,13 +486,13 @@ function MiniWrappedPreview({ analytics, onLaunch }: { analytics: Analytics; onL
             />
 
             <div className="relative flex h-full flex-col p-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5 text-[8px] font-semibold uppercase tracking-[0.2em] text-[var(--lw-text)]/60">
+              <div className="flex items-center justify-between gap-1.5">
+                <div className="min-w-0 flex items-center gap-1.5 text-[8px] font-semibold uppercase tracking-[0.2em] text-[var(--lw-text)]/60">
                   <BrandMark size={12} accent={theme.accent} />
                   local-wrapped
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="font-mono text-[8px] tabular-nums text-[var(--lw-text)]/40">{analytics.year}</span>
+                <div className="min-w-0 flex items-center gap-1.5">
+                  <span className="font-mono text-[8px] tabular-nums truncate text-[var(--lw-text)]/40">{analytics.year}</span>
                   <span className="rounded-full border border-emerald-400/30 bg-emerald-400/[0.08] px-1 py-0 text-[7px] font-bold uppercase tracking-[0.08em] text-emerald-300">
                     Demo
                   </span>
