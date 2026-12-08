@@ -29,6 +29,7 @@ import {
   WeekBars,
   staggerContainer,
 } from './story-ui';
+import { ActivityHeatmap } from './ActivityHeatmap';
 import { AiHeatmap } from './AiHeatmap';
 
 const SOURCE_LABELS: Record<string, string> = {
@@ -204,8 +205,20 @@ function OverviewSlide({ analytics, slide }: { analytics: Analytics; slide: Stor
           <span className="text-[9px] font-semibold text-[var(--lw-text)]/35">Mon → Sun</span>
         </div>
         <WeekBars values={analytics.overview.weekdayDistribution} accent={slide.theme.accent} />
-      </Reveal>
-    </SlideFrame>
+        </Reveal>
+        <Reveal className="mt-4 rounded-2xl border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] p-3">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-[var(--lw-text)]/50">year activity map</span>
+            <span className="text-[9px] font-semibold text-[var(--lw-text)]/35">every tracked event</span>
+          </div>
+          <ActivityHeatmap
+            hourHeatmap={analytics.overview.hourHeatmap}
+            sessions={analytics.overview.totalEvents}
+            accent={slide.theme.accent}
+            className="max-h-44"
+          />
+        </Reveal>
+      </SlideFrame>
   );
 }
 

@@ -902,6 +902,49 @@ export function DropzoneLanding({ onComplete, onDemo }: DropzoneLandingProps) {
           </div>
         </section>
 
+        <section className="pb-12 lg:pb-16">
+          <div className="mb-6 flex items-center justify-between">
+            <div>
+              <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-[var(--lw-text)]/35">Export guide</p>
+              <h2 className="mt-1 text-[clamp(1.25rem,3vw,1.5rem)] font-semibold tracking-[-0.02em] text-[var(--lw-text)]">
+                How to export your data
+              </h2>
+              <p className="mt-2 max-w-[46ch] text-[12px] leading-[1.6] text-[var(--lw-text-muted)]">
+                Request your archive from each platform (usually a link by email with a ZIP), then drop the files
+                here. Nothing is uploaded — everything stays in this tab.
+              </p>
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {GUIDE.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.id}
+                  className="rounded-xl border border-[var(--lw-border)] bg-[var(--lw-surface)] p-4 hover:border-[var(--lw-border-soft)]/60 hover:bg-[var(--lw-surface-strong)] transition-colors duration-200"
+                >
+                  <div className="flex items-center gap-2.5 mb-3">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[var(--lw-border-soft)] bg-[var(--lw-surface-strong)]">
+                      <Icon size={13} style={{ color: item.color }} />
+                    </span>
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--lw-text)]/70">
+                      {item.source}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 mb-2.5 text-[9px] leading-[1.5] text-[var(--lw-text)]/45">{item.path}</p>
+                  <p className="text-[8px] leading-[1.5] text-[var(--lw-text)]/35">{item.note}</p>
+                </div>
+              );
+            })}
+          </div>
+          <div className="mt-6 flex items-center gap-2 rounded-xl border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] px-4 py-3">
+            <ShieldCheck size={12} className="shrink-0 text-emerald-400" />
+            <p className="text-[9px] leading-[1.5] text-[var(--lw-text)]/40">
+              Files are read into this tab, parsed in a Web Worker, and discarded when you leave. Zero bytes uploaded.
+            </p>
+          </div>
+        </section>
+
         <footer className="flex flex-col gap-3 border-t border-[var(--lw-border-soft)] py-5 text-[9px] text-[var(--lw-text)]/30 sm:flex-row sm:items-center sm:justify-between">
           <span className="font-mono uppercase tracking-[0.14em]">Open source · MIT · no account</span>
           <div className="flex flex-wrap items-center gap-4">
