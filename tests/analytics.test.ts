@@ -91,6 +91,36 @@ describe('per-source stats', () => {
     expect(analytics.ai?.sessions).toBe(2);
   });
 
+  it('computes extended AI stats: prompt/response lengths, emojis, heatmap and ChatGPT vs Gemini', () => {
+    const analytics = computeAnalytics([
+      event('chatgpt', 'ai_chat', localIso(2026, 3, 1, 10), 'Refactor the parser', {
+        meta: { prompts: 3, responses: 3, words: 300, promptChars: 180, responseChars: 900, emojis: '🔥,🚀' },
+      }),
+      event('chatgpt', 'ai_chat', localIso(2026, 3, 1, 23), 'Late night debug', {
+        meta: { prompts: 2, responses: 2, words: 200, promptChars: 120, responseChars: 600, emojis: '🐛' },
+      }),
+      event('gemini', 'ai_chat', localIso(2026, 3, 2, 9), 'Best time to train legs', {
+        value: 1,
+        meta: { product: 'gemini', promptChars: 40, promptWords: 5, emojis: '💪' },
+      }),
+    ]);
+    const ai = analytics.ai!;
+    expect(ai.prompts).toBe(6);
+    expect(ai.words).toBe(505);
+    expect(ai.chatgptSessions).toBe(2);
+    expect(ai.geminiSessions).toBe(1);
+    expect(ai.avgPromptChars).toBe(56.7);
+    expect(ai.avgResponseChars).toBe(300);
+    expect(ai.emojiTotal).toBe(4);
+    expect(ai.emojiTop.map((i) => i.label)).toContain('🔥');
+    expect(ai.emojiTop.map((i) => i.label)).toContain('🐛');
+    expect(ai.hourHeatmap[10]).toBe(1);
+    expect(ai.hourHeatmap[23]).toBe(1);
+    expect(ai.hourHeatmap[9]).toBe(1);
+    expect(ai.chatgptVsGemini.winner).toBe('chatgpt');
+    expect(ai.chatgptVsGemini.shareChatgpt).toBeGreaterThan(ai.chatgptVsGemini.shareGemini);
+  });
+
   it('computes github commits, PRs, repositories and streaks', () => {
     const analytics = computeAnalytics([
       event('github', 'coding', localIso(2026, 4, 1, 10), 'Push', { meta: { repo: 'repo-a', commits: 3, prs: 0 } }),

@@ -14,7 +14,7 @@ import {
   Zap,
 } from 'lucide-react';
 import type { Analytics } from '../analytics/engine';
-import { formatCompact, formatHours, formatNumber, hourLabel } from '../lib/format';
+import { formatCompact, formatHours, formatNumber, hourLabel, safePercent } from '../lib/format';
 import type { StorySlide } from '../lib/story';
 import { CountUp } from './CountUp';
 import {
@@ -29,6 +29,7 @@ import {
   WeekBars,
   staggerContainer,
 } from './story-ui';
+import { AiHeatmap } from './AiHeatmap';
 
 const SOURCE_LABELS: Record<string, string> = {
   spotify: 'Spotify',
@@ -287,6 +288,7 @@ function YoutubeSlide({ analytics, slide }: { analytics: Analytics; slide: Story
 function AiSlide({ analytics, slide }: { analytics: Analytics; slide: StorySlide }) {
   const stats = analytics.ai;
   if (!stats) return null;
+  const hasBoth = stats.chatgptSessions > 0 && stats.geminiSessions > 0;
   return (
     <SlideFrame
       slide={slide}
@@ -294,7 +296,9 @@ function AiSlide({ analytics, slide }: { analytics: Analytics; slide: StorySlide
       footer={
         <Reveal className="flex items-center gap-2 text-[10px] text-[var(--lw-text)]/45">
           <Sparkles size={12} style={{ color: slide.theme.accent }} />
-          Peak thinking hour: <span className="font-bold text-[var(--lw-text)]">{hourLabel(stats.peakHour)}</span>
+          {hasBoth
+            ? `${stats.chatgptVsGemini.shareChatgpt}% ChatGPT · ${stats.chatgptVsGemini.shareGemini}% Gemini (nach Worten geteilt)`
+            : `Peak thinking hour: ${hourLabel(stats.peakHour)}`}
         </Reveal>
       }
     >
@@ -311,6 +315,89 @@ function AiSlide({ analytics, slide }: { analytics: Analytics; slide: StorySlide
         <StatTile label="ChatGPT" value={formatNumber(stats.chatgptSessions)} />
         <StatTile label="Gemini" value={formatNumber(stats.geminiSessions)} />
       </div>
+
+      {hasBoth ? (
+        <div className="mt-4 rounded-2xl border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] p-3">
+          <p className="mb-2 flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--lw-text)]/45">
+            <Sparkles size={10} /> Wer war beliebter?
+          </p>
+          <SplitBar
+            leftLabel={`ChatGPT ${formatNumber(stats.chatgptVsGemini.chatgptWords)} Wörter`}
+            leftValue={stats.chatgptVsGemini.chatgptWords}
+            rightLabel={`Gemini ${formatNumber(stats.chatgptVsGemini.geminiWords)} Wörter`}
+            rightValue={stats.chatgptVsGemini.geminiWords}
+            leftColor="#10a37f"
+            rightColor="#6f42c1"
+          />
+        </div>
+      ) : null}
+
+      <div className="mt-4 grid min-h-0 grid-cols-2 gap-3">
+        <div className="flex min-h-0 flex-col gap-2">
+          <p className="mb-1 flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--lw-text)]/45">
+            <Brain size={11} /> typische Länge
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <StatTile
+              label="prompt Ø chars"
+              value={formatNumber(stats.avgPromptChars)}
+              detail={`${formatNumber(stats.avgPromptWords)} Wörter`}
+              accent={slide.theme.accent}
+            />
+            <StatTile
+              label="response Ø chars"
+              value={formatNumber(stats.avgResponseChars)}
+              detail={`${formatNumber(stats.avgResponseWords)} Wörter`}
+            />
+          </div>
+        </div>
+        <div className="flex min-h-0 flex-col">
+          <p className="mb-1 flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--lw-text)]/45">
+            <EmojiIcon size={10} className="shrink-0" /> Emoji-Nutzung
+          </p>
+          <div className="space-y-1.5">
+            {stats.emojiTop.map((item) => {
+              const top = Math.max(...stats.emojiTop.map((i) => i.value), 1);
+              return (
+                <Reveal key={item.label} className="flex items-center gap-2">
+                  <span className="shrink-0 text-[14px]">{item.label}</span>
+                  <span className="min-w-0 flex-1 truncate text-[10px] text-[var(--lw-text)]/70">
+                    uses
+                  </span>
+                  <div className="flex h-2 w-full shrink-0 overflow-hidden rounded-full bg-[var(--lw-surface-strong)]">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${safePercent((item.value / top) * 100)}%` }}
+                      transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+                      className="h-full rounded-full"
+                      style={{ backgroundColor: slide.theme.accent }}
+                    />
+                  </div>
+                  <span className="shrink-0 text-[9px] font-semibold tabular-nums text-[var(--lw-text)]/45">
+                    {item.value}
+                  </span>
+                </Reveal>
+              );
+            })}
+            {stats.emojiTop.length === 0 && (
+              <p className="text-[10px] text-[var(--lw-text)]/45 italic">Keine Emojis gefunden.</p>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-4 flex min-h-0 flex-col">
+        <p className="mb-2 flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--lw-text)]/45">
+          <Flame size={11} /> wann wurde gefragt?
+        </p>
+        <AiHeatmap
+          hourHeatmap={stats.hourHeatmap}
+          sessions={stats.sessions}
+          accent={slide.theme.accent}
+          className="max-h-48"
+        />
+      </div>
+
       <div className="mt-4 flex min-h-0 flex-col">
         <p className="mb-2 flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--lw-text)]/45">
           <Brain size={11} /> top questions
@@ -318,6 +405,57 @@ function AiSlide({ analytics, slide }: { analytics: Analytics; slide: StorySlide
         <RankList items={stats.topTopics} accent={slide.theme.accent} compact />
       </div>
     </SlideFrame>
+  );
+}
+
+function EmojiIcon({ size = 16, className = '' }: { size?: number; className?: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <path
+        d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm0 17c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M9 10h.01M15 10h.01M9.5 15c.37.89 1.66 2 3.5 2s3.13-1.11 3.5-2M12 14v.01"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function Flame({ size = 11, className = '' }: { size?: number; className?: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <path
+        d="M12 2c2.21 0 4 1.79 4 4s-1.79 4-4 4-4-1.79-4-4 1.79-4 4-4zM12 18c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4z"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 

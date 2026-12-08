@@ -54,9 +54,9 @@ export const FONT_LABELS: Record<FontId, string> = {
 
 export const FONT_FAMILIES: Record<FontId, string> = {
   bricolage:
-    '"Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+    '"Hiragino Maru Gothic ProN", "Segoe UI Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
   schibsted:
-    '"Schibsted Grotesk", ui-sans-serif, system-ui, "Helvetica Neue", Helvetica, Arial, sans-serif',
+    '"Helvetica Neue", Helvetica, "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif',
   system: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
 };
 

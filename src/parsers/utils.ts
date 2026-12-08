@@ -185,6 +185,11 @@ export function countWords(value: string): number {
   return words ? words.length : 0;
 }
 
+/** Extracts emoji-like symbols (Extended_Pictographic) from a string. */
+export function extractEmojis(value: string): string[] {
+  return (value.match(/\p{Extended_Pictographic}/gu) ?? []).filter(Boolean);
+}
+
 export function repoNameFromUrl(value: unknown): string {
   const text = toStringValue(value);
   if (!text) return 'unknown-repo';

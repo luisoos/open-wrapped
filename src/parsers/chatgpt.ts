@@ -1,10 +1,13 @@
 import type { ParserInput, ParserResult } from '../types/parsing';
-import { asArray, countWords, isRecord, makeEvent, normalizeTimestamp, parseJson, stripHtml, toStringValue } from './utils';
+import { asArray, countWords, extractEmojis, isRecord, makeEvent, normalizeTimestamp, parseJson, stripHtml, toStringValue } from './utils';
 
 interface MessageCounts {
   prompts: number;
   responses: number;
   words: number;
+  promptChars: number;
+  responseChars: number;
+  emojis: string[];
   lastTimestamp: string | null;
 }
 
@@ -27,7 +30,15 @@ function textFromContent(content: unknown): string {
 }
 
 function countMapping(mapping: unknown): MessageCounts {
-  const counts: MessageCounts = { prompts: 0, responses: 0, words: 0, lastTimestamp: null };
+  const counts: MessageCounts = {
+    prompts: 0,
+    responses: 0,
+    words: 0,
+    promptChars: 0,
+    responseChars: 0,
+    emojis: [],
+    lastTimestamp: null,
+  };
   if (!isRecord(mapping)) return counts;
   for (const node of Object.values(mapping)) {
     if (!isRecord(node)) continue;
@@ -38,8 +49,16 @@ function countMapping(mapping: unknown): MessageCounts {
     const text = stripHtml(textFromContent(message.content));
     if (!text) continue;
     counts.words += countWords(text);
-    if (author === 'user') counts.prompts += 1;
-    else counts.responses += 1;
+    const chars = text.length;
+    const emojis = extractEmojis(text);
+    if (author === 'user') {
+      counts.prompts += 1;
+      counts.promptChars += chars;
+    } else {
+      counts.responses += 1;
+      counts.responseChars += chars;
+    }
+    counts.emojis.push(...emojis);
     const timestamp = normalizeTimestamp(message.create_time);
     if (timestamp && (!counts.lastTimestamp || timestamp > counts.lastTimestamp)) counts.lastTimestamp = timestamp;
   }
@@ -87,6 +106,9 @@ export function parseChatgpt(input: ParserInput): ParserResult | null {
             prompts: counts.prompts,
             responses: counts.responses,
             words: counts.words,
+            promptChars: counts.promptChars,
+            responseChars: counts.responseChars,
+            emojis: counts.emojis.join(','),
             conversationId: toStringValue(row.id ?? row.conversation_id),
           },
         },

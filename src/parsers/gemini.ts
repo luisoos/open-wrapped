@@ -1,5 +1,5 @@
 import type { ParserInput, ParserResult } from '../types/parsing';
-import { asArray, isRecord, makeEvent, normalizeTimestamp, parseJson, stripHtml, toStringValue } from './utils';
+import { asArray, countWords, extractEmojis, isRecord, makeEvent, normalizeTimestamp, parseJson, stripHtml, toStringValue } from './utils';
 
 const PROMPT_PREFIXES =
   /^(?:prompt(?:\s*:)?|asked(?:\s*:)?|frage(?:\s*:)?|fragte(?:\s*:)?|chat(?:ted)? with gemini(?:\s*:)?|gemini(?:\s*:)?|conversation with gemini(?:\s*:)?|gespräch mit gemini(?:\s*:)?|search(?:ed)? for(?:\s*:)?|gesucht nach(?:\s*:)?)\s*/i;
@@ -45,6 +45,9 @@ export function parseGemini(input: ParserInput): ParserResult | null {
       return;
     }
     const title = cleanPrompt(raw);
+    const promptChars = title.length;
+    const promptWords = countWords(title);
+    const emojis = extractEmojis(raw);
     events.push(
       makeEvent(
         'gemini',
@@ -57,6 +60,9 @@ export function parseGemini(input: ParserInput): ParserResult | null {
           meta: {
             product: 'gemini',
             url: toStringValue(row.titleUrl),
+            promptChars,
+            promptWords,
+            emojis: emojis.join(','),
           },
         },
         index,

@@ -141,11 +141,11 @@ body {
 }
 
 [data-font='bricolage'] body {
-  --lw-font-family: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --lw-font-family: 'Hiragino Maru Gothic ProN', 'Segoe UI Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
 [data-font='schibsted'] body {
-  --lw-font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --lw-font-family: 'Helvetica Neue', Helvetica, 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 [data-font='system'] body {
@@ -193,11 +193,11 @@ button {
   }
 
   [data-font='bricolage'] .font-display {
-    --lw-display-font-family: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --lw-display-font-family: 'Hiragino Maru Gothic ProN', 'Segoe UI Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
 
   [data-font='schibsted'] .font-display {
-    --lw-display-font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    --lw-display-font-family: 'Helvetica Neue', Helvetica, 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
   }
 
   [data-font='system'] .font-display {

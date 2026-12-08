@@ -39,9 +39,25 @@ export interface AiStats {
   sessions: number;
   chatgptSessions: number;
   geminiSessions: number;
+  avgPromptChars: number;
+  avgPromptWords: number;
+  avgResponseChars: number;
+  avgResponseWords: number;
+  emojiTotal: number;
+  emojiTop: RankedItem[];
   peakHour: number;
   persona: string;
   topTopics: RankedItem[];
+  hourHeatmap: number[];
+  chatgptVsGemini: {
+    chats: number;
+    gemini: number;
+    chatgptWords: number;
+    geminiWords: number;
+    winner: 'chatgpt' | 'gemini' | 'tie';
+    shareChatgpt: number;
+    shareGemini: number;
+  };
 }
 
 export interface GithubStats {
@@ -393,27 +409,73 @@ export function computeAnalytics(input: UnifiedEvent[]): Analytics {
 
   const aiEvents = events.filter((event) => event.source === 'chatgpt' || event.source === 'gemini');
   const topicMap = new Map<string, number>();
+  const emojiMap = new Map<string, number>();
+  const hourHeatmap = Array.from({ length: 24 }, () => 0);
   let promptCount = 0;
+  let responseCount = 0;
   let wordCount = 0;
+  let promptChars = 0;
+  let responseChars = 0;
+  let chatgptWords = 0;
+  let geminiWords = 0;
+
   for (const event of aiEvents) {
+    const date = isDate(event.timestamp);
+    if (date) hourHeatmap[date.getHours()] += 1;
+
     if (event.source === 'chatgpt') {
-      promptCount += metaNumber(event, 'prompts');
-      wordCount += metaNumber(event, 'words');
+      const p = metaNumber(event, 'prompts');
+      const r = metaNumber(event, 'responses');
+      const w = metaNumber(event, 'words');
+      const pc = metaNumber(event, 'promptChars');
+      const rc = metaNumber(event, 'responseChars');
+      promptCount += p;
+      responseCount += r;
+      wordCount += w;
+      promptChars += pc;
+      responseChars += rc;
+      chatgptWords += w;
+      const emojis = metaString(event, 'emojis').split(',').filter(Boolean);
+      for (const emoji of emojis) addToMap(emojiMap, emoji, 1);
     } else {
+      const p = metaNumber(event, 'promptWords') || event.title.trim().split(/\s+/).filter(Boolean).length;
+      const pc = metaNumber(event, 'promptChars') || event.title.length;
       promptCount += 1;
-      wordCount += event.title.trim().split(/\s+/).filter(Boolean).length;
+      wordCount += p;
+      promptChars += pc;
+      geminiWords += p;
+      const emojis = metaString(event, 'emojis').split(',').filter(Boolean);
+      for (const emoji of emojis) addToMap(emojiMap, emoji, 1);
     }
+
     const topic = event.title.replace(/[?!.:,;]+$/g, '').trim();
     if (topic && topic.length > 2) addToMap(topicMap, topic, 1);
   }
+
+  const emojiTotal = [...emojiMap.values()].reduce((sum, v) => sum + v, 0);
+  const emojiTop = topRanked(emojiMap, 6, 'uses');
   const aiPeak = peakHourOf(aiEvents);
+  const totalAiSessions = aiEvents.length;
+  const winner: 'chatgpt' | 'gemini' | 'tie' =
+    chatgptWords === geminiWords
+      ? 'tie'
+      : chatgptWords > geminiWords
+        ? 'chatgpt'
+        : 'gemini';
+  const aiShareTotal = chatgptWords + geminiWords;
   const ai: AiStats | undefined = aiEvents.length
     ? {
         prompts: promptCount,
         words: wordCount,
-        sessions: aiEvents.length,
+        sessions: totalAiSessions,
         chatgptSessions: bySource('chatgpt').length,
         geminiSessions: bySource('gemini').length,
+        avgPromptChars: promptCount ? rounded(promptChars / promptCount) : 0,
+        avgPromptWords: promptCount ? rounded(promptChars / promptCount / 6) : 0,
+        avgResponseChars: responseCount ? rounded(responseChars / responseCount) : 0,
+        avgResponseWords: responseCount ? rounded(responseChars / responseCount / 6) : 0,
+        emojiTotal,
+        emojiTop,
         peakHour: aiPeak,
         persona:
           aiPeak < 5
@@ -426,6 +488,16 @@ export function computeAnalytics(input: UnifiedEvent[]): Analytics {
                   ? 'Evening Brainstormer'
                   : 'Late-Night Ideator',
         topTopics: topRanked(topicMap, 5, 'mentions'),
+        hourHeatmap,
+        chatgptVsGemini: {
+          chats: bySource('chatgpt').length,
+          gemini: bySource('gemini').length,
+          chatgptWords,
+          geminiWords,
+          winner,
+          shareChatgpt: aiShareTotal ? Math.round((chatgptWords / aiShareTotal) * 100) : 0,
+          shareGemini: aiShareTotal ? Math.round((geminiWords / aiShareTotal) * 100) : 0,
+        },
       }
     : undefined;
 
