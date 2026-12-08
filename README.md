@@ -33,9 +33,9 @@ All previews are standardized to a 9:16 aspect ratio at 900 × 1600 px.
 | **ChatGPT** | OpenAI `conversations.json` | Prompt and response counts, words exchanged, sessions, peak thinking hour, top topics |
 | **Gemini** | Google Takeout `MyActivity.json` / `Meine Aktivitäten.json` | Prompt frequency, sessions, timing, combined AI persona with ChatGPT |
 | **Screen Time** | macOS / iOS `knowledgeC.db` CSV export | Screen hours, Mac vs. iPhone split, top apps by hours, peak hour |
-| **Zepp / Amazfit** | Zepp GDPR `SPORT`, `SLEEP`, `ACTIVITY` CSV files | Workouts, calories, step counts, sleep duration and phases |
-| **FitX** | Self-service check-in history (`.csv`, `.txt`, `.pdf`) | Gym visits, studio names, training weekday and hour; one-hour default duration for check-ins |
-| **GitHub** | Account export JSON or REST Events JSON | Commits, pull requests, repositories, coding streak, favorite hour and weekday |
+| **Zepp / Amazfit** | Profile → Settings → About → Exercise data rights / Export data (ZIP, `SPORT.csv`, `SLEEP.csv`, `ACTIVITY.csv` — names vary by language/version) | Workouts, calories, step counts, sleep duration and phases |
+| **FitX** | Self-Service (App or Web) check-in history (`.csv`, `.txt`, `.pdf`; DSGVO export may differ) | Gym visits, studio names, training weekday and hour; one-hour default duration for check-ins |
+| **GitHub** | Settings → Account → Export account data (`.json` / `.tar.gz` archive, e.g. `repositories_000001.json`, `issues_000001.json`) | Commits, pull requests, repositories, coding streak, favorite hour and weekday |
 
 Upload files individually or drop a complete `.zip` / `.tar.gz`. The parser registry auto-detects formats from filenames and content structure.
 

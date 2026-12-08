@@ -63,11 +63,10 @@ export function applyTheme(prefs: ThemePrefs): void {
   }
 }
 
-export const FONT_LABELS: Record<FontId, string> = {
+export const FONT_LABELS: Record<Exclude<FontId, 'google-custom'>, string> = {
   bricolage: 'Bricolage Grotesque',
   schibsted: 'Schibsted Grotesk',
   system: 'System UI',
-  'google-custom': 'Google Fonts',
 };
 
 export const FONT_FAMILIES: Record<FontId, string> = {

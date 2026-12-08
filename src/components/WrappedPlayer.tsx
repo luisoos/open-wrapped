@@ -89,11 +89,12 @@ function SymmetricResizeHandle({
 interface WrappedPlayerProps {
   events: UnifiedEvent[];
   isDemo?: boolean;
+  onBack: () => void;
   onRestart: () => void;
   onComplete?: (events: UnifiedEvent[], results: ParseFileResult[]) => void;
 }
 
-export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }: WrappedPlayerProps) {
+export function WrappedPlayer({ events, isDemo = false, onBack, onRestart, onComplete }: WrappedPlayerProps) {
   const analytics = useMemo(() => computeAnalytics(events), [events]);
   const slides = useMemo(() => buildStory(analytics), [analytics]);
   const [index, setIndex] = useState(0);
@@ -232,6 +233,7 @@ export function WrappedPlayer({ events, isDemo = false, onRestart, onComplete }:
     exportPng,
     exportError,
     slide,
+    onBack,
   };
 
   return (

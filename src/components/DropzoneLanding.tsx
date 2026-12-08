@@ -117,9 +117,9 @@ const GUIDE = [
     source: 'Amazfit / Zepp',
     icon: Moon,
     color: '#A5B4FC',
-    format: 'CSV',
-    path: 'Profile → Settings → Privacy → Download personal data',
-    note: 'Upload the SPORT, SLEEP and ACTIVITY CSV files individually or bundle them in one ZIP.',
+    format: 'CSV / ZIP',
+    path: 'Profile → Settings → About → Exercise data rights / Export data',
+    note: 'The ZIP may contain SPORT.csv, SLEEP.csv and ACTIVITY.csv (names vary by language/version, sometimes in subfolders like HEARTRATE). Upload the whole ZIP or the CSV files individually.',
   },
   {
     id: 'fitx',
@@ -127,17 +127,17 @@ const GUIDE = [
     icon: Dumbbell,
     color: '#A3E635',
     format: 'CSV / TXT / PDF',
-    path: 'FitX self-service → check-in history',
-    note: 'Check-in exports are parsed directly. When only a check-in time exists, duration defaults to one hour.',
+    path: 'FitX Self-Service (App or Web)',
+    note: 'Retrieve your check-in history there. If only a view or PDF/DSGVO export exists, the exact format depends on whether you use the Self-Service download or the DSGVO data export. PDF check-ins default to a one-hour duration when only a check-in time is recorded.',
   },
   {
     id: 'github',
     source: 'GitHub',
     icon: Github,
     color: '#7DD3FC',
-    format: 'JSON',
+    format: 'JSON / TAR.GZ',
     path: 'Settings → Account → Export account data',
-    note: 'Upload repositories, pull requests, issues, issue events and comment JSON files — or a REST events JSON.',
+    note: 'The archive contains .json or .tar.gz resources (repositories_000001.json, issues_000001.json etc.). You can also use the GitHub Migration API. Upload the JSON files or the whole archive.',
   },
 ] as const;
 
@@ -772,7 +772,7 @@ export function DropzoneLanding({ onComplete, onDemo }: DropzoneLandingProps) {
                 <button
                   type="button"
                   onClick={onDemo}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[var(--lw-bg-secondary)] px-3 py-2.5 text-[11px] font-semibold text-[var(--lw-inverse)] transition hover:bg-white active:scale-[0.99]"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[var(--lw-bg-secondary)] px-3 py-2.5 text-[11px] font-semibold text-[var(--lw-inverse)] transition hover:bg-[var(--lw-surface-strong)] active:scale-[0.99]"
                 >
                   Try Demo Wrapped
                   <ChevronRight size={13} />

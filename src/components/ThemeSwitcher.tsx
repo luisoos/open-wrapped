@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion, type Variants } from 'framer-motion';
 import { Moon, Sun, Search, Type } from 'lucide-react';
 import { cn } from './ui/utils';
 import {
@@ -19,7 +20,25 @@ interface ThemeSwitcherProps {
   className?: string;
 }
 
+/** Critically damped spring (Apple default): no overshoot, snappy settle. */
+const popoverVariants: Variants = {
+  hidden: { opacity: 0, scale: 0.96, y: 6 },
+  show: {
+    opacity: 1,
+    scale: 1,
+    y: 0,
+    transition: { type: 'spring' as const, bounce: 0, duration: 0.28 },
+  },
+};
+
+/** Subtle rise-in for list items. */
+const itemVariants: Variants = {
+  hidden: { opacity: 0, y: 4 },
+  show: { opacity: 1, y: 0, transition: { type: 'spring' as const, bounce: 0, duration: 0.18 } },
+};
+
 export function ThemeSwitcher({ className }: ThemeSwitcherProps) {
+  const reduceMotion = useReducedMotion();
   const prefs = useMemo(() => loadPrefs(), []);
   const [mode, setMode] = useState<ThemeMode>(prefs.mode);
   const [font, setFont] = useState<FontId>(prefs.font);
@@ -45,19 +64,17 @@ export function ThemeSwitcher({ className }: ThemeSwitcherProps) {
   // Inject / remove Google Fonts stylesheet link when a custom font is active.
   useEffect(() => {
     if (font === 'google-custom' && googleFontFamily) {
-      const existing = document.getElementById('lw-google-font');
+      const href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(googleFontFamily)}:wght@400;700&display=swap`;
+      let existing = document.getElementById('lw-google-font');
       if (!existing) {
         const link = document.createElement('link');
         link.id = 'lw-google-font';
         link.rel = 'stylesheet';
-        link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(googleFontFamily)}:wght@400;700&display=swap`;
+        link.href = href;
         document.head.appendChild(link);
         linkRef.current = link;
-      } else if (existing.getAttribute('href') !== `https://fonts.googleapis.com/css2?family=${encodeURIComponent(googleFontFamily)}:wght@400;700&display=swap`) {
-        existing.setAttribute(
-          'href',
-          `https://fonts.googleapis.com/css2?family=${encodeURIComponent(googleFontFamily)}:wght@400;700&display=swap`,
-        );
+      } else if (existing.getAttribute('href') !== href) {
+        existing.setAttribute('href', href);
       }
     } else {
       const existing = document.getElementById('lw-google-font');
@@ -105,16 +122,22 @@ export function ThemeSwitcher({ className }: ThemeSwitcherProps) {
       <PopoverContent
         align="end"
         sideOffset={8}
-        className="w-[260px] rounded-xl border border-[var(--lw-border)] bg-[var(--lw-surface)] p-3 text-[var(--lw-text)] shadow-[var(--lw-shadow-strong)]"
+        className="w-[256px] rounded-xl border border-[var(--lw-border)] bg-[var(--lw-surface)] p-4 text-[var(--lw-text)] shadow-[var(--lw-shadow-strong)]"
         style={{ borderColor: 'var(--lw-border)' }}
       >
-        <div className="flex items-center justify-between mb-3 px-1">
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--lw-text-muted)]">
-            Appearance
-          </p>
-        </div>
+        <motion.div
+          initial={reduceMotion ? 'show' : 'hidden'}
+          animate="show"
+          variants={reduceMotion ? undefined : popoverVariants}
+          className="space-y-3"
+        >
+          <div className="flex items-center justify-between px-1">
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--lw-text-muted)]">
+              Appearance
+            </p>
+          </div>
 
-        <div className="space-y-2">
+          {/* Dark / Light toggle */}
           <div className="flex items-center justify-between px-1 py-2">
             <div className="flex items-center gap-2">
               <div
@@ -133,8 +156,9 @@ export function ThemeSwitcher({ className }: ThemeSwitcherProps) {
             />
           </div>
 
-          <div className="border-t border-[var(--lw-border-soft)] pt-2">
-            <p className="px-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--lw-text-muted)] mb-1">
+          {/* Fonts */}
+          <div className="border-t border-[var(--lw-border-soft)] pt-2 px-1">
+            <p className="px-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--lw-text-muted)] mb-2">
               Font
             </p>
             <div className="grid gap-1 px-1">
@@ -142,17 +166,19 @@ export function ThemeSwitcher({ className }: ThemeSwitcherProps) {
                 const selected = id === font;
                 const family = FONT_FAMILIES[id as FontId];
                 return (
-                  <button
+                  <motion.button
                     key={id}
                     type="button"
                     role="radio"
                     aria-checked={selected}
                     aria-label={label}
-                    onClick={() => {
-                      selectFont(id as FontId);
-                      if (id === 'google-custom') setGoogleQuery('');
-                    }}
-                    className={`flex items-center gap-2 rounded border px-2 py-2 text-left transition-colors duration-200 active:scale-[0.98] ${
+                    onClick={() => selectFont(id as FontId)}
+                    whileHover={{ backgroundColor: 'var(--lw-surface-strong)' }}
+                    whileTap={{ scale: 0.97 }}
+                    variants={reduceMotion ? undefined : itemVariants}
+                    initial="hidden"
+                    animate="show"
+                    className={`flex items-center gap-2 rounded border px-2 py-2 text-left transition-colors duration-150 ease-out ${
                       selected
                         ? 'border-[var(--lw-text)] bg-[var(--lw-bg-secondary)]'
                         : 'border-transparent hover:border-[var(--lw-border-soft)] hover:bg-[var(--lw-surface-strong)]'
@@ -170,91 +196,87 @@ export function ThemeSwitcher({ className }: ThemeSwitcherProps) {
                     {selected ? (
                       <span style={{ color: 'var(--lw-text)' }}>{'✓'}</span>
                     ) : null}
-                  </button>
+                  </motion.button>
                 );
               })}
-              <button
-                type="button"
-                role="radio"
-                aria-checked={isGoogle}
-                aria-label="Google Fonts"
-                onClick={() => {
-                  selectFont('google-custom', googleFontFamily || 'Inter');
-                  setGoogleQuery('');
-                }}
-                className={`flex items-center gap-2 rounded border px-2 py-2 text-left transition-colors duration-200 active:scale-[0.98] ${
-                  isGoogle
-                    ? 'border-[var(--lw-text)] bg-[var(--lw-bg-secondary)]'
-                    : 'border-transparent hover:border-[var(--lw-border-soft)] hover:bg-[var(--lw-surface-strong)]'
-                }`}
-                style={{
-                  borderColor: isGoogle ? 'var(--lw-text)' : 'transparent',
-                  backgroundColor: isGoogle ? 'var(--lw-bg-secondary)' : 'var(--lw-surface)',
-                  color: 'var(--lw-text)',
-                  fontWeight: isGoogle ? 600 : 400,
-                }}
-              >
-                <Search size={11} className="shrink-0 opacity-50" />
-                <span className="text-[11px] leading-none">Google Fonts</span>
-                {isGoogle ? <span style={{ color: 'var(--lw-text)' }}>{'✓'}</span> : null}
-              </button>
             </div>
-          </div>
 
-          {isGoogle && (
-            <div className="border-t border-[var(--lw-border-soft)] pt-2 px-1">
-              <div className="relative mb-2">
-                <Search size={13} className="absolute left-2.5 top-2.5 text-[var(--lw-text-soft)]" />
+            {/* Google Fonts — separate block, not a duplicate list entry */}
+            <div className="border-t border-[var(--lw-border-soft)] pt-2 mt-2 px-1">
+              <div className="flex items-center gap-2 px-1 mb-1">
+                <Search size={12} className="shrink-0 opacity-50" />
+                <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--lw-text)]/60">
+                  Google Fonts
+                </span>
+              </div>
+              <div className="relative px-1 mb-2">
+                <Search size={13} className="absolute left-2 top-2 text-[var(--lw-text-soft)]" />
                 <input
                   type="text"
-                  placeholder="Search Google Fonts…"
+                  placeholder="Search fonts…"
                   value={googleQuery}
                   onChange={(e) => setGoogleQuery(e.target.value)}
-                  className="w-full pl-7 pr-2 py-1.5 rounded border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] text-[10px] text-[var(--lw-text)] focus:border-[var(--lw-text)] focus:outline-none transition-colors"
+                  className="w-full pl-7 pr-2 py-1.5 rounded border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] text-[10px] text-[var(--lw-text)] focus:border-[var(--lw-text)] focus:outline-none transition-colors duration-150 ease-out"
                 />
               </div>
-              <div className="max-h-40 overflow-y-auto space-y-0.5">
-                {filteredGoogleFonts.length === 0 ? (
-                  <p className="text-[9px] text-[var(--lw-text-muted)] px-2 py-1 italic">No fonts found</p>
+              <AnimatePresence>
+                {filteredGoogleFonts.length > 0 ? (
+                  <motion.div
+                    initial={reduceMotion ? 'show' : 'hidden'}
+                    animate="show"
+                    exit="hidden"
+                    variants={reduceMotion ? undefined : itemVariants}
+                    className="max-h-32 overflow-y-auto space-y-0.5 px-1"
+                  >
+                    {filteredGoogleFonts.map((family) => {
+                      const selected = googleFontFamily === family;
+                      return (
+                        <motion.button
+                          key={family}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          onClick={() => selectFont('google-custom', family)}
+                          whileHover={{ backgroundColor: 'var(--lw-surface-strong)' }}
+                          whileTap={{ scale: 0.97 }}
+                          variants={reduceMotion ? undefined : itemVariants}
+                          initial="hidden"
+                          animate="show"
+                          exit="hidden"
+                          className={`flex items-center justify-between rounded px-2 py-1.5 text-[9px] transition-colors duration-150 ease-out ${
+                            selected
+                              ? 'bg-[var(--lw-bg-secondary)] text-[var(--lw-text)]'
+                              : 'hover:bg-[var(--lw-surface-strong)] text-[var(--lw-text)]/70'
+                          }`}
+                        >
+                          <span className="font-medium">{family}</span>
+                          {selected ? (
+                            <span className="text-[var(--lw-text)]">{'✓'}</span>
+                          ) : null}
+                        </motion.button>
+                      );
+                    })}
+                  </motion.div>
                 ) : (
-                  filteredGoogleFonts.map((family) => {
-                    const selected = googleFontFamily === family;
-                    return (
-                      <button
-                        key={family}
-                        type="button"
-                        role="radio"
-                        aria-checked={selected}
-                        onClick={() => selectFont('google-custom', family)}
-                        className={`flex items-center justify-between rounded px-2 py-1.5 text-[9px] transition-colors active:scale-[0.98] ${
-                          selected
-                            ? 'bg-[var(--lw-bg-secondary)] text-[var(--lw-text)]'
-                            : 'hover:bg-[var(--lw-surface-strong)] text-[var(--lw-text)]/70'
-                        }`}
-                      >
-                        <span className="font-medium">{family}</span>
-                        {selected ? (
-                          <span className="text-[var(--lw-text)]">{'✓'}</span>
-                        ) : null}
-                      </button>
-                    );
-                  })
+                  <p className="text-[9px] text-[var(--lw-text-muted)] px-2 py-1 italic">
+                    {googleQuery ? 'No fonts found' : 'Type to search'}
+                  </p>
                 )}
-              </div>
+              </AnimatePresence>
             </div>
-          )}
+          </div>
 
-          <div className="border-t border-[var(--lw-border-soft)] pt-3 mt-2 px-1">
-            <p className="text-[9px] font-medium leading-[1.5] text-[var(--lw-text-soft)]">
+          <div className="border-t border-[var(--lw-border-soft)] pt-3 mt-1 px-1">
+            <p className="text-[8px] font-medium leading-[1.5] text-[var(--lw-text-soft)]">
               Your choice is saved in this browser and never leaves your device.
-              {isGoogle ? (
-                <span className="block mt-1 text-[8px] text-amber-200/60 italic">
+              {isGoogle && (
+                <span className="block mt-1 text-[7px] text-amber-200/60 italic">
                   Google Fonts are loaded from fonts.googleapis.com when applied.
                 </span>
-              ) : null}
+              )}
             </p>
           </div>
-        </div>
+        </motion.div>
       </PopoverContent>
     </Popover>
   );

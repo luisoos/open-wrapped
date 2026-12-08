@@ -27,6 +27,7 @@ describe('UI smoke rendering', () => {
     const html = renderToString(
       createElement(WrappedPlayer, {
         events: demoEvents,
+        onBack: () => undefined,
         onRestart: () => undefined,
       }),
     );

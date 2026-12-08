@@ -47,6 +47,7 @@ export default function App() {
           key={runId}
           events={events}
           isDemo={isDemo}
+          onBack={restart}
           onRestart={restart}
           onComplete={startStory}
         />

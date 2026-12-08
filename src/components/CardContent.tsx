@@ -4,6 +4,7 @@ import {
   ChevronRight,
   Download,
   Loader2,
+  LogOut,
   Pause,
   Play,
   RotateCcw,
@@ -29,6 +30,7 @@ interface CardContentProps {
   goPrev: () => void;
   goTo: (target: number) => void;
   togglePause: () => void;
+  onBack: () => void;
   onRestart: () => void;
   onComplete?: (events: UnifiedEvent[], results: ParseFileResult[]) => void;
   exporting: boolean;
@@ -50,6 +52,7 @@ export function CardContent({
   goPrev,
   goTo,
   togglePause,
+  onBack,
   onRestart,
   onComplete,
   exporting,
@@ -59,6 +62,18 @@ export function CardContent({
 }: CardContentProps) {
   return (
     <>
+      <div className="flex items-center gap-2 mb-4">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onBack}
+          className="gap-1.5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em]"
+        >
+          <LogOut size={13} />
+          <span className="hidden sm:inline">Back to landing</span>
+        </Button>
+      </div>
+
       <div className="flex shrink-0 gap-1.5 px-0.5">
         {slides.map((item, barIndex) => {
           const width =
