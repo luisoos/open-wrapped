@@ -196,32 +196,52 @@ export function WrappedPlayer({ events, isDemo = false, onBack, onRestart, onCom
     setExporting(true);
     setExportError(null);
     try {
-      // Temporarily flatten overflow containers so html-to-image captures the
-      // full slide height (including scrollable story content) instead of just
-      // the visible viewport. Restore everything immediately after capture.
-      const overflowContainers: Array<{ el: HTMLElement; overflow: string; height: string; maxHeight: string }> = [];
-      cardRef.current.querySelectorAll('[style*="overflow"], [class*="overflow"]').forEach((el) => {
-        const element = el as HTMLElement;
-        const computed = window.getComputedStyle(element);
-        if (computed.overflowY === 'auto' || computed.overflowY === 'scroll' || computed.overflow === 'auto' || computed.overflow === 'scroll') {
-          overflowContainers.push({
-            el: element,
-            overflow: element.style.overflow ?? '',
-            height: element.style.height ?? '',
-            maxHeight: element.style.maxHeight ?? '',
+      const card = cardRef.current;
+
+      // Collect all overflow-constrained containers so we can temporarily flatten
+      // them. html-to-image only captures the visible viewport unless overflow
+      // is removed and the element is sized to its full content height.
+      const flattened: Array<{
+        el: HTMLElement;
+        overflow: string;
+        overflowY: string;
+        height: string;
+        maxHeight: string;
+      }> = [];
+
+      const collect = (el: HTMLElement) => {
+        const cs = window.getComputedStyle(el);
+        if (
+          cs.overflow === 'auto' ||
+          cs.overflow === 'scroll' ||
+          cs.overflowY === 'auto' ||
+          cs.overflowY === 'scroll'
+        ) {
+          flattened.push({
+            el,
+            overflow: el.style.overflow,
+            overflowY: el.style.overflowY,
+            height: el.style.height,
+            maxHeight: el.style.maxHeight,
           });
-          element.style.overflow = 'visible';
-          element.style.height = 'auto';
-          element.style.maxHeight = 'none';
+          el.style.overflow = 'visible';
+          el.style.overflowY = 'visible';
+          el.style.height = 'auto';
+          el.style.maxHeight = 'none';
         }
-      });
+        Array.from(el.children).forEach((child) => collect(child as HTMLElement));
+      };
 
-      const cardOverflow = cardRef.current.style.overflow;
-      const cardHeight = cardRef.current.style.height;
-      cardRef.current.style.overflow = 'visible';
-      cardRef.current.style.height = 'auto';
+      collect(card);
 
-      const dataUrl = await toPng(cardRef.current, {
+      // Size the card to its full content so the PNG isn't clipped.
+      card.style.overflow = 'visible';
+      card.style.overflowY = 'visible';
+      card.style.height = 'auto';
+      card.style.maxHeight = 'none';
+      void card.offsetHeight; // force reflow before capture
+
+      const dataUrl = await toPng(card, {
         pixelRatio: 2,
         cacheBust: true,
         backgroundColor: '#09090B',
@@ -229,14 +249,17 @@ export function WrappedPlayer({ events, isDemo = false, onBack, onRestart, onCom
         filter: (node) => !(node instanceof HTMLElement && node.dataset.captureHide === 'true'),
       });
 
-      // Restore styles immediately after capture.
-      cardRef.current.style.overflow = cardOverflow;
-      cardRef.current.style.height = cardHeight;
-      overflowContainers.forEach(({ el, overflow, height, maxHeight }) => {
+      // Restore every style immediately after capture.
+      flattened.forEach(({ el, overflow, overflowY, height, maxHeight }) => {
         el.style.overflow = overflow;
+        el.style.overflowY = overflowY;
         el.style.height = height;
         el.style.maxHeight = maxHeight;
       });
+      card.style.overflow = '';
+      card.style.overflowY = '';
+      card.style.height = '';
+      card.style.maxHeight = '';
 
       const link = document.createElement('a');
       link.download = `local-wrapped-${analytics.year}-${slide.kind}.png`;

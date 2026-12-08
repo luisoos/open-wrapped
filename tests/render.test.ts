@@ -19,8 +19,7 @@ describe('UI smoke rendering', () => {
     );
     expect(html).toContain('Your year across every app');
     expect(html).toContain('0 BYTES UPLOADED');
-    expect(html).toContain('Live story preview');
-    expect(html).toContain('Launch Full Story');
+    expect(html).toContain('How to export your data');
   });
 
   it('renders the wrapped story player from the demo dataset', () => {

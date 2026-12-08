@@ -62,15 +62,15 @@ export function CardContent({
 }: CardContentProps) {
   return (
     <>
-      <div className="flex items-center gap-2 mb-4">
+      <div className="absolute top-5 left-5 z-30">
         <Button
-          variant="outline"
-          size="sm"
+          variant="ghost"
+          size="icon"
           onClick={onBack}
-          className="gap-1.5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em]"
+          className="rounded-full p-1.5 text-[var(--lw-text)]/50 hover:text-[var(--lw-text)] hover:bg-[var(--lw-surface-strong)] transition-colors"
+          aria-label="Back to landing"
         >
-          <LogOut size={13} />
-          <span className="hidden sm:inline">Back to landing</span>
+          <LogOut size={15} />
         </Button>
       </div>
 
