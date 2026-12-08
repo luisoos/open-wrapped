@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { toPng } from 'html-to-image';
 import { computeAnalytics } from '../analytics/engine';
 import { buildStory } from '../lib/story';
+import { createSlidePng, downloadPng } from '../lib/pngExport';
 import type { ParseFileResult, UnifiedEvent } from '../types/events';
 import { CardContent } from './CardContent';
 import { UploadDialog } from './UploadDialog';
@@ -105,6 +105,7 @@ export function WrappedPlayer({ events, isDemo = false, onBack, onRestart, onCom
   const [exportError, setExportError] = useState<string | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
+  const exportSlideRef = useRef<HTMLDivElement>(null);
   const pausedRef = useRef(false);
   const holdRef = useRef(false);
   const progressRef = useRef(0);
@@ -192,85 +193,24 @@ export function WrappedPlayer({ events, isDemo = false, onBack, onRestart, onCom
   }, [index, slides.length]);
 
   const exportPng = useCallback(async () => {
-    if (!cardRef.current || exporting) return;
+    if (!exportSlideRef.current || exporting) return;
     setExporting(true);
     setExportError(null);
+    const wasPaused = pausedRef.current;
+    holdRef.current = true;
+    setPaused(true);
+
     try {
-      const card = cardRef.current;
-
-      // Collect all overflow-constrained containers so we can temporarily flatten
-      // them. html-to-image only captures the visible viewport unless overflow
-      // is removed and the element is sized to its full content height.
-      const flattened: Array<{
-        el: HTMLElement;
-        overflow: string;
-        overflowY: string;
-        height: string;
-        maxHeight: string;
-      }> = [];
-
-      const collect = (el: HTMLElement) => {
-        const cs = window.getComputedStyle(el);
-        if (
-          cs.overflow === 'auto' ||
-          cs.overflow === 'scroll' ||
-          cs.overflowY === 'auto' ||
-          cs.overflowY === 'scroll'
-        ) {
-          flattened.push({
-            el,
-            overflow: el.style.overflow,
-            overflowY: el.style.overflowY,
-            height: el.style.height,
-            maxHeight: el.style.maxHeight,
-          });
-          el.style.overflow = 'visible';
-          el.style.overflowY = 'visible';
-          el.style.height = 'auto';
-          el.style.maxHeight = 'none';
-        }
-        Array.from(el.children).forEach((child) => collect(child as HTMLElement));
-      };
-
-      collect(card);
-
-      // Size the card to its full content so the PNG isn't clipped.
-      card.style.overflow = 'visible';
-      card.style.overflowY = 'visible';
-      card.style.height = 'auto';
-      card.style.maxHeight = 'none';
-      void card.offsetHeight; // force reflow before capture
-
-      const dataUrl = await toPng(card, {
-        pixelRatio: 2,
-        cacheBust: true,
-        backgroundColor: '#09090B',
-        skipFonts: true,
-        filter: (node) => !(node instanceof HTMLElement && node.dataset.captureHide === 'true'),
-      });
-
-      // Restore every style immediately after capture.
-      flattened.forEach(({ el, overflow, overflowY, height, maxHeight }) => {
-        el.style.overflow = overflow;
-        el.style.overflowY = overflowY;
-        el.style.height = height;
-        el.style.maxHeight = maxHeight;
-      });
-      card.style.overflow = '';
-      card.style.overflowY = '';
-      card.style.height = '';
-      card.style.maxHeight = '';
-
-      const link = document.createElement('a');
-      link.download = `local-wrapped-${analytics.year}-${slide.kind}.png`;
-      link.href = dataUrl;
-      link.click();
+      const blob = await createSlidePng(exportSlideRef.current);
+      downloadPng(blob, `local-wrapped-${analytics.year}-${slide.kind}.png`);
     } catch (error) {
       setExportError(error instanceof Error ? error.message : 'Could not create this image.');
     } finally {
+      holdRef.current = false;
+      setPaused(wasPaused);
       setExporting(false);
     }
-  }, [cardRef, exporting, analytics.year, slide.kind]);
+  }, [exporting, analytics.year, slide.kind, pausedRef]);
 
   const cardContentProps = {
     analytics,
@@ -281,6 +221,7 @@ export function WrappedPlayer({ events, isDemo = false, onBack, onRestart, onCom
     isDemo,
     paused,
     cardRef,
+    exportSlideRef,
     goNext,
     goPrev,
     goTo,

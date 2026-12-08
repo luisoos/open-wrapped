@@ -71,7 +71,7 @@ export const FONT_LABELS: Record<Exclude<FontId, 'google-custom'>, string> = {
 
 export const FONT_FAMILIES: Record<FontId, string> = {
   bricolage:
-    '"Hiragino Maru Gothic ProN", "Segoe UI Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+    '"Bricolage Grotesque Variable", "Segoe UI Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
   schibsted:
     '"Helvetica Neue", Helvetica, "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif',
   system: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',

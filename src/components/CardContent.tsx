@@ -26,6 +26,7 @@ interface CardContentProps {
   isDemo: boolean;
   paused: boolean;
   cardRef: React.Ref<HTMLDivElement>;
+  exportSlideRef: React.Ref<HTMLDivElement>;
   goNext: () => void;
   goPrev: () => void;
   goTo: (target: number) => void;
@@ -48,6 +49,7 @@ export function CardContent({
   isDemo,
   paused,
   cardRef,
+  exportSlideRef,
   goNext,
   goPrev,
   goTo,
@@ -160,19 +162,22 @@ export function CardContent({
             }}
           />
 
-          <AnimatePresence initial={false} custom={direction} mode="popLayout">
-            <motion.div
-              key={slide.id}
-              custom={direction}
-              initial={{ x: direction >= 0 ? '92%' : '-92%', scale: 0.96, opacity: 0 }}
-              animate={{ x: 0, scale: 1, opacity: 1 }}
-              exit={{ x: direction >= 0 ? '-52%' : '52%', scale: 0.965, opacity: 0 }}
-              transition={{ type: 'spring', stiffness: 230, damping: 28, mass: 0.9 }}
-              className="absolute inset-0 z-10"
-            >
-              <SlideContent slide={slide} analytics={analytics} />
-            </motion.div>
-          </AnimatePresence>
+          <div ref={exportSlideRef} data-capture-root="true" className="relative w-full h-full">
+            <AnimatePresence initial={false} custom={direction} mode="popLayout">
+              <motion.div
+                key={slide.id}
+                data-capture-motion="true"
+                custom={direction}
+                initial={{ x: direction >= 0 ? '92%' : '-92%', scale: 0.96, opacity: 0 }}
+                animate={{ x: 0, scale: 1, opacity: 1 }}
+                exit={{ x: direction >= 0 ? '-52%' : '52%', scale: 0.965, opacity: 0 }}
+                transition={{ type: 'spring', stiffness: 230, damping: 28, mass: 0.9 }}
+                className="absolute inset-0 z-10"
+              >
+                <SlideContent slide={slide} analytics={analytics} />
+              </motion.div>
+            </AnimatePresence>
+          </div>
 
           <button
             type="button"
