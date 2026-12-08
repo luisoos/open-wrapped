@@ -103,6 +103,7 @@ Design the UI with an editorial, high-contrast Spotify Wrapped / Apple Music Rep
 6. Strict Privacy Sandbox & Git Checkpoints
 - Workspace Boundary: NEVER read, list, or access any files or directories outside the current repository root (./). Do NOT inspect ~/Downloads, ~/Desktop, ~/Documents, ~/screentime-export, or ~/private-exports. Only use files inside ./fixtures/ as sample data.
 - Automated Git Checkpoints: Initialize a git repository (git init) if none exists. After completing each major milestone (1. Project Scaffold, 2. Parsers + Passing Parser Tests, 3. Analytics Engine + Tests, 4. WrappedPlayer UI + Animations, 5. Final Green Production Build), create a clean git commit (git add -A && git commit -m "chore: checkpoint <milestone>") so progress is safely persisted at every stage.
+- Feature Git Workflow: After each completed feature, run `pnpm test -- --run` before committing. Commit only the tested feature changes, then push the commit to the configured SSH remote. A pre-commit hook in `.githooks/` enforces the test run.
 7. Autonomous Execution & Verification Checklist
 1. Inspect ./fixtures/* first to see all real sample schemas already placed in the repo.
 2. Initialize the Vite + React + TypeScript project cleanly in the current directory (preserving README.md, AGENTS.md, .gitignore, and fixtures/). Commit checkpoint 1.
