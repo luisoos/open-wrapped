@@ -284,15 +284,28 @@ function YoutubeSlide({ analytics, slide }: { analytics: Analytics; slide: Story
       <div className="mt-5 flex items-end gap-4">
         <BigMetric label="videos watched" value={stats.videos} accent={slide.theme.accent} />
         <Reveal className="pb-1">
-          <p className="text-xl font-black text-[var(--lw-text)]">{hourLabel(stats.peakBingeHour)}</p>
-          <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--lw-text)]/40">peak binge hour</p>
+          <p className="text-xl font-black text-[var(--lw-text)]">
+            {stats.watchTimeSeconds > 0
+              ? stats.watchTimeSeconds >= 3600
+                ? `${formatHours(stats.watchTimeSeconds / 3600)} h`
+                : `${Math.max(1, Math.round(stats.watchTimeSeconds / 60))} min`
+              : hourLabel(stats.peakBingeHour)}
+          </p>
+          <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--lw-text)]/40">
+            {stats.watchTimeSeconds > 0
+              ? `watch time tracked · ${formatCompact(stats.watchTimeVideos)} videos`
+              : 'peak binge hour'}
+          </p>
         </Reveal>
       </div>
       <div className="mt-5 flex min-h-0 flex-col">
         <p className="mb-2 flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--lw-text)]/45">
-          <Youtube size={11} /> top channels
+          <Youtube size={11} /> top channels{stats.watchTimeSeconds > 0 ? ' by watch time' : ''}
         </p>
-        <RankList items={stats.topChannels} accent={slide.theme.accent} />
+        <RankList
+          items={stats.watchTimeSeconds > 0 ? stats.topChannelsByWatchTime : stats.topChannels}
+          accent={slide.theme.accent}
+        />
       </div>
     </SlideFrame>
   );

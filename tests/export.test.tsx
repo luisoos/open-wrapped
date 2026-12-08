@@ -109,6 +109,22 @@ describe('PNG export', () => {
     expect(getImageData).toHaveBeenCalledOnce();
   });
 
+  it('settles animated metrics to their final values before PNG rendering', async () => {
+    toBlob.mockImplementation(async (node: HTMLElement) => {
+      const countups = Array.from(node.querySelectorAll<HTMLElement>('[data-capture-count]'));
+      expect(countups.length).toBeGreaterThan(0);
+      expect(countups.every((countup) => countup.textContent === countup.dataset.captureCount)).toBe(true);
+      return pngBlob;
+    });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    renderPlayer();
+
+    fireEvent.click(screen.getByRole('button', { name: /save slide as png/i }));
+
+    await waitFor(() => expect(click).toHaveBeenCalledOnce());
+    expect(toBlob).toHaveBeenCalledOnce();
+  });
+
   it('does not download an empty-looking capture and reports the failure', async () => {
     getImageData.mockImplementation((_x, _y, width, height) => ({
       data: new Uint8ClampedArray(width * height * 4).fill(9),

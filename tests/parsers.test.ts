@@ -96,6 +96,46 @@ describe('youtube adapter', () => {
     expect(result?.events.map((event) => event.title)).toEqual(['Cat videos', 'Deutscher Film']);
     expect(result?.warnings[0]).toContain('1 Google Ads');
   });
+
+  it('reads semicolon CSV watch histories, channel names and explicit watch time', () => {
+    const result = parseYoutube({
+      filename: 'watch-history.csv',
+      content: [
+        'Date;Time;Title;Channel Name;Watch Time',
+        '2026-03-04;12:00:00;Watched React Course;Fireship;00:12:34',
+        '2026-03-04;13:00:00;Watched Another Video;Web Dev;PT1M30S',
+      ].join('\n'),
+    });
+
+    expect(result?.events).toHaveLength(2);
+    expect(result?.events[0]).toMatchObject({
+      title: 'React Course',
+      timestamp: new Date(2026, 2, 4, 12).toISOString(),
+      subtitle: 'Fireship',
+      durationSec: 754,
+      meta: { channel: 'Fireship', watchTimeSec: 754 },
+    });
+    expect(result?.events[1]?.durationSec).toBe(90);
+  });
+
+  it('recovers channel names from JSON-converted subtitles', () => {
+    const result = parseYoutube({
+      filename: 'watch-history.json',
+      content: JSON.stringify([
+        {
+          title: 'Watched Video',
+          subtitles: JSON.stringify([{ name: 'Fireship' }]),
+          time: '2026-03-04T12:00:00Z',
+          watchtime: '2 minutes',
+        },
+      ]),
+    });
+
+    expect(result?.events[0]).toMatchObject({
+      subtitle: 'Fireship',
+      durationSec: 120,
+    });
+  });
 });
 
 describe('chatgpt adapter', () => {
@@ -129,6 +169,25 @@ describe('gemini adapter', () => {
       ]),
     });
     expect(result?.events.map((event) => event.title)).toEqual(['explain closures', 'Wetter in Berlin']);
+  });
+
+  it('detects CSV activity exports and combines separate date and time columns', () => {
+    const result = parseGemini({
+      filename: 'activity.csv',
+      content: [
+        'Product,Date,Time,Title,Safe HTML Item',
+        'Gemini Apps,2026-04-05,09:00:00,Used Gemini Apps,"<b>Prompt:</b> Explain closures"',
+        'Gemini Apps,2026-04-05,10:30:00,Used Gemini Apps,"<b>Frage:</b> Wetter in Berlin"',
+      ].join('\n'),
+    });
+
+    expect(result?.events).toHaveLength(2);
+    expect(result?.events[0]).toMatchObject({
+      timestamp: new Date(2026, 3, 5, 9).toISOString(),
+      title: 'Explain closures',
+      meta: { promptWords: 2 },
+    });
+    expect(result?.events[1]?.title).toBe('Wetter in Berlin');
   });
 });
 
@@ -349,5 +408,21 @@ describe('worker archive handling', () => {
     ]);
     expect(result.events).toHaveLength(2);
     expect(new Set(result.events.map((event) => event.id)).size).toBe(2);
+  });
+
+  it('routes YouTube and Gemini CSV uploads to their adapters', async () => {
+    const result = await parseFiles([
+      {
+        name: 'watch-history.csv',
+        content: 'time,title,channel\n2026-03-04T12:00:00Z,Watched Video,Fireship',
+      },
+      {
+        name: 'myactivity.csv',
+        content: 'product,date,time,title\nGemini Apps,2026-04-05,09:00:00,Prompt: Explain closures',
+      },
+    ]);
+
+    expect(result.results.map((file) => file.source)).toEqual(['youtube', 'gemini']);
+    expect(result.events.map((event) => event.source)).toEqual(['youtube', 'gemini']);
   });
 });

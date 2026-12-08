@@ -46,6 +46,30 @@ describe('UI smoke rendering', () => {
     }
   });
 
+  it('shows YouTube channel watch time when the export includes explicit durations', () => {
+    const analytics = computeAnalytics([
+      {
+        id: 'youtube-watch-time',
+        source: 'youtube',
+        category: 'video',
+        timestamp: new Date(2026, 2, 4, 12).toISOString(),
+        durationSec: 3600,
+        title: 'Video',
+        subtitle: 'Fireship',
+        meta: { channel: 'Fireship' },
+      },
+    ]);
+    const slide = buildStory(analytics).find((item) => item.kind === 'youtube');
+    if (!slide) throw new Error('Expected a YouTube slide');
+    const html = renderToString(createElement(SlideContent, { slide, analytics }));
+
+    expect(html).toContain('watch time tracked');
+    expect(html).toContain('top channels');
+    expect(html).toContain('by watch time');
+    expect(html).toContain('Fireship');
+    expect(html).toContain('1 h');
+  });
+
   it('pins slide footers below a scrollable body and falls back to total contributions', () => {
     const events: UnifiedEvent[] = [
       {

@@ -1,4 +1,5 @@
 import { toBlob } from 'html-to-image';
+import { setCaptureMode } from './captureMode';
 import bricolageLatin from '@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2?inline';
 import bricolageLatinExt from '@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-ext-wght-normal.woff2?inline';
 import bricolageVietnamese from '@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-vietnamese-wght-normal.woff2?inline';
@@ -126,21 +127,34 @@ async function assertVisiblePng(blob: Blob): Promise<void> {
 }
 
 export async function createSlidePng(node: HTMLElement): Promise<Blob> {
-  const animatedSlide = node.querySelector<HTMLElement>('[data-capture-motion]');
-  const previousStyle = animatedSlide?.getAttribute('style') ?? null;
-
-  if (animatedSlide) {
-    animatedSlide.style.setProperty('transition', 'none', 'important');
-    animatedSlide.style.setProperty('transform', 'none', 'important');
-    animatedSlide.style.setProperty('opacity', '1', 'important');
-  }
+  setCaptureMode(true);
+  let animatedSlide: HTMLElement | null = null;
+  let previousStyle: string | null = null;
 
   try {
+    animatedSlide = node.querySelector<HTMLElement>('[data-capture-motion]');
+    previousStyle = animatedSlide?.getAttribute('style') ?? null;
+    if (animatedSlide) {
+      animatedSlide.style.setProperty('transition', 'none', 'important');
+      animatedSlide.style.setProperty('transform', 'none', 'important');
+      animatedSlide.style.setProperty('opacity', '1', 'important');
+    }
+
     await document.fonts?.ready;
 
     const images = Array.from(node.querySelectorAll('img'));
     await Promise.all(images.map((image) => image.decode()));
-    await nextPaint();
+    const countups = Array.from(node.querySelectorAll<HTMLElement>('[data-capture-count]'));
+    let countsSettled = countups.length === 0;
+    for (let attempt = 0; attempt < 10 && !countsSettled; attempt += 1) {
+      await nextPaint();
+      countsSettled = countups.every(
+        (countup) => countup.textContent === countup.dataset.captureCount,
+      );
+    }
+    if (!countsSettled) {
+      throw new Error('Animated metrics did not settle before PNG capture.');
+    }
     await nextPaint();
 
     const { width, height } = node.getBoundingClientRect();
@@ -167,6 +181,7 @@ export async function createSlidePng(node: HTMLElement): Promise<Blob> {
       if (previousStyle === null) animatedSlide.removeAttribute('style');
       else animatedSlide.setAttribute('style', previousStyle);
     }
+    setCaptureMode(false);
   }
 }
 

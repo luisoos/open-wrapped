@@ -78,14 +78,28 @@ describe('per-source stats', () => {
 
   it('computes youtube channels and AI word/prompt volume', () => {
     const analytics = computeAnalytics([
-      event('youtube', 'video', localIso(2026, 3, 1, 19), 'Video 1', { meta: { channel: 'Fireship' } }),
-      event('youtube', 'video', localIso(2026, 3, 1, 20), 'Video 2', { meta: { channel: 'Fireship' } }),
-      event('youtube', 'video', localIso(2026, 3, 2, 20), 'Video 3', { meta: { channel: 'Veritasium' } }),
+      event('youtube', 'video', localIso(2026, 3, 1, 19), 'Video 1', { durationSec: 3600, meta: { channel: 'Fireship' } }),
+      event('youtube', 'video', localIso(2026, 3, 1, 20), 'Video 2', { durationSec: 1800, meta: { channel: 'Fireship' } }),
+      event('youtube', 'video', localIso(2026, 3, 2, 20), 'Video 3', { durationSec: 7200, meta: { channel: 'Veritasium' } }),
       event('chatgpt', 'ai_chat', localIso(2026, 3, 1, 10), 'Build thing', { meta: { prompts: 4, responses: 4, words: 700 } }),
       event('gemini', 'ai_chat', localIso(2026, 3, 1, 11), 'Explain closures', { value: 1 }),
     ]);
     expect(analytics.youtube?.videos).toBe(3);
     expect(analytics.youtube?.topChannels[0]).toMatchObject({ label: 'Fireship', value: 2 });
+    expect(analytics.youtube?.watchTimeSeconds).toBe(12600);
+    expect(analytics.youtube?.watchTimeVideos).toBe(3);
+    expect(analytics.youtube?.topChannelsByWatchTime[0]).toMatchObject({
+      label: 'Veritasium',
+      value: 2,
+      unit: 'hours',
+    });
+    const historyWithoutWatchTime = computeAnalytics([
+      event('youtube', 'video', localIso(2026, 3, 3, 12), 'Video without duration', {
+        meta: { channel: 'Fireship' },
+      }),
+    ]);
+    expect(historyWithoutWatchTime.youtube?.watchTimeSeconds).toBe(0);
+    expect(historyWithoutWatchTime.youtube?.topChannelsByWatchTime).toEqual([]);
     expect(analytics.ai?.prompts).toBe(5);
     expect(analytics.ai?.words).toBe(702);
     expect(analytics.ai?.sessions).toBe(2);

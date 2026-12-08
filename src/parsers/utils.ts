@@ -111,7 +111,29 @@ export function toNumber(value: unknown): number {
 }
 
 /** RFC-4180-aware CSV reader: handles quoted fields, embedded commas/newlines and escaped quotes. */
-export function parseCsv(content: string): string[][] {
+function detectCsvDelimiter(content: string): string {
+  const firstLine = content.replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0] ?? '';
+  const counts = new Map([
+    [',', 0],
+    [';', 0],
+    ['\t', 0],
+  ]);
+  let quoted = false;
+
+  for (let index = 0; index < firstLine.length; index += 1) {
+    const character = firstLine[index];
+    if (character === '"') {
+      if (quoted && firstLine[index + 1] === '"') index += 1;
+      else quoted = !quoted;
+    } else if (!quoted && counts.has(character)) {
+      counts.set(character, (counts.get(character) ?? 0) + 1);
+    }
+  }
+
+  return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? ',';
+}
+
+export function parseCsv(content: string, delimiter = ','): string[][] {
   const text = content.replace(/^\uFEFF/, '');
   const rows: string[][] = [];
   let row: string[] = [];
@@ -135,7 +157,7 @@ export function parseCsv(content: string): string[][] {
     }
     if (char === '"') {
       quoted = true;
-    } else if (char === ',') {
+    } else if (char === delimiter) {
       row.push(field.trim());
       field = '';
     } else if (char === '\n' || char === '\r') {
@@ -154,7 +176,7 @@ export function parseCsv(content: string): string[][] {
 }
 
 export function csvRecords(content: string): Array<Record<string, string>> {
-  const rows = parseCsv(content);
+  const rows = parseCsv(content, detectCsvDelimiter(content));
   if (rows.length < 2) return [];
   const headers = rows[0].map((header) => header.trim().toLowerCase());
   return rows.slice(1).map((cells) => {

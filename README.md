@@ -29,9 +29,9 @@ All previews are standardized to a 9:16 aspect ratio at 900 × 1600 px.
 | Source | Expected export | Extracted metrics |
 | :--- | :--- | :--- |
 | **Spotify** | `StreamingHistory_music_*.json` or Extended Streaming History JSON | Listening hours, top artists and tracks, longest streak, peak hour, listening persona |
-| **YouTube** | Google Takeout `watch-history.json` | Videos watched, top channels, peak binge hour, ad filtering |
+| **YouTube** | Google Takeout `watch-history.json` or compatible CSV | Videos watched, top channels, peak binge hour, ad filtering; watch time is shown only when explicitly present in the export |
 | **ChatGPT** | OpenAI `conversations.json` | Prompt and response counts, words exchanged, sessions, peak thinking hour, top topics |
-| **Gemini** | Google Takeout `MyActivity.json` / `Meine Aktivitäten.json` | Prompt frequency, sessions, timing, combined AI persona with ChatGPT |
+| **Gemini** | Google Takeout `MyActivity.json` / `Meine Aktivitäten.json` or compatible CSV | Prompt frequency, sessions, timing, combined AI persona with ChatGPT |
 | **Screen Time** | macOS / iOS `knowledgeC.db` CSV export | Screen hours, Mac vs. iPhone split, top apps by hours, peak hour |
 | **Zepp / Amazfit** | Profile → Settings → About → Exercise data rights / Export data (ZIP, `SPORT.csv`, `SLEEP.csv`, `ACTIVITY.csv` — names vary by language/version) | Workouts, calories, step counts, sleep duration and phases |
 | **FitX** | Self-Service (App or Web) check-in history (`.csv`, `.txt`, `.pdf`; DSGVO export may differ) | Gym visits, studio names, training weekday and hour; one-hour default duration for check-ins |

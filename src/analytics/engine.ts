@@ -29,7 +29,10 @@ export interface SpotifyStats {
 
 export interface YoutubeStats {
   videos: number;
+  watchTimeSeconds: number;
+  watchTimeVideos: number;
   topChannels: RankedItem[];
+  topChannelsByWatchTime: RankedItem[];
   peakBingeHour: number;
 }
 
@@ -398,11 +401,24 @@ export function computeAnalytics(input: UnifiedEvent[]): Analytics {
 
   const youtubeEvents = bySource('youtube');
   const channelMap = new Map<string, number>();
-  for (const event of youtubeEvents) addToMap(channelMap, metaString(event, 'channel') || event.subtitle || 'Unknown channel', 1);
+  const channelWatchTimeMap = new Map<string, number>();
+  for (const event of youtubeEvents) {
+    const channel = metaString(event, 'channel') || event.subtitle || 'Unknown channel';
+    addToMap(channelMap, channel, 1);
+    if (Number.isFinite(event.durationSec) && (event.durationSec ?? 0) > 0) {
+      addToMap(channelWatchTimeMap, channel, (event.durationSec ?? 0) / 3600);
+    }
+  }
+  const watchTimeEvents = youtubeEvents.filter(
+    (event) => Number.isFinite(event.durationSec) && (event.durationSec ?? 0) > 0,
+  );
   const youtube: YoutubeStats | undefined = youtubeEvents.length
     ? {
         videos: youtubeEvents.length,
+        watchTimeSeconds: watchTimeEvents.reduce((total, event) => total + (event.durationSec ?? 0), 0),
+        watchTimeVideos: watchTimeEvents.length,
         topChannels: topRanked(channelMap, 5, 'videos'),
+        topChannelsByWatchTime: topRanked(channelWatchTimeMap, 5, 'hours'),
         peakBingeHour: peakHourOf(youtubeEvents),
       }
     : undefined;
