@@ -73,8 +73,8 @@ export function ActivityHeatmap({
     dayCoords.set(dateKey(day), { week, weekday });
   }
 
-  const cellSize = 9;
-  const gap = 2;
+  const cellSize = 6;
+  const gap = 1;
   const weeks = maxWeek + 1;
   const width = weeks * (cellSize + gap) + gap;
   const height = 7 * (cellSize + gap) + gap;
@@ -100,15 +100,16 @@ export function ActivityHeatmap({
         ))}
         <span className="text-[8px] font-bold tracking-[0.1em]">mehr activity</span>
       </div>
-      <svg
-        width={width}
-        height={height}
-        viewBox={`0 0 ${width} ${height}`}
-        role="img"
-        aria-label="Jahres-Aktivitäts-Heatmap"
-        style={{ display: 'block' }}
-        className={className}
-      >
+      <div className="w-full overflow-hidden">
+        <svg
+          width={width}
+          height={height}
+          viewBox={`0 0 ${width} ${height}`}
+          role="img"
+          aria-label="Jahres-Aktivitäts-Heatmap"
+          style={{ display: 'block', maxWidth: '100%', height: 'auto' }}
+          className={className}
+        >
         <g>
           {weekdayLabels.map((label, weekday) => (
             <text
@@ -141,6 +142,7 @@ export function ActivityHeatmap({
           );
         })}
       </svg>
+      </div>
       <p className="mt-1.5 text-[8px] text-[var(--lw-text)]/40">
         {totalSessions} Ereignisse · Spitze: {max} an einem Tag
       </p>

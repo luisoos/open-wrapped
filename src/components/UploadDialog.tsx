@@ -317,7 +317,7 @@ export function UploadDialog({ open, onClose, onComplete }: UploadDialogProps) {
                 type="button"
                 onClick={launch}
                 disabled={!canLaunch}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--lw-bg-secondary)] px-3 py-2 text-[10px] font-semibold text-[var(--lw-inverse)] transition hover:bg-white active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-[var(--lw-surface-strong)] disabled:text-[var(--lw-text)]/35"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--lw-bg-secondary)] px-3 py-2 text-[10px] font-semibold text-[var(--lw-inverse)] transition hover:bg-[var(--lw-surface-strong)] active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-[var(--lw-surface-strong)] disabled:text-[var(--lw-text)]/35"
               >
                 Launch my wrapped
                 <ChevronRight size={12} />

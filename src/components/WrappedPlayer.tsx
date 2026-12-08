@@ -196,6 +196,31 @@ export function WrappedPlayer({ events, isDemo = false, onBack, onRestart, onCom
     setExporting(true);
     setExportError(null);
     try {
+      // Temporarily flatten overflow containers so html-to-image captures the
+      // full slide height (including scrollable story content) instead of just
+      // the visible viewport. Restore everything immediately after capture.
+      const overflowContainers: Array<{ el: HTMLElement; overflow: string; height: string; maxHeight: string }> = [];
+      cardRef.current.querySelectorAll('[style*="overflow"], [class*="overflow"]').forEach((el) => {
+        const element = el as HTMLElement;
+        const computed = window.getComputedStyle(element);
+        if (computed.overflowY === 'auto' || computed.overflowY === 'scroll' || computed.overflow === 'auto' || computed.overflow === 'scroll') {
+          overflowContainers.push({
+            el: element,
+            overflow: element.style.overflow ?? '',
+            height: element.style.height ?? '',
+            maxHeight: element.style.maxHeight ?? '',
+          });
+          element.style.overflow = 'visible';
+          element.style.height = 'auto';
+          element.style.maxHeight = 'none';
+        }
+      });
+
+      const cardOverflow = cardRef.current.style.overflow;
+      const cardHeight = cardRef.current.style.height;
+      cardRef.current.style.overflow = 'visible';
+      cardRef.current.style.height = 'auto';
+
       const dataUrl = await toPng(cardRef.current, {
         pixelRatio: 2,
         cacheBust: true,
@@ -203,6 +228,16 @@ export function WrappedPlayer({ events, isDemo = false, onBack, onRestart, onCom
         skipFonts: true,
         filter: (node) => !(node instanceof HTMLElement && node.dataset.captureHide === 'true'),
       });
+
+      // Restore styles immediately after capture.
+      cardRef.current.style.overflow = cardOverflow;
+      cardRef.current.style.height = cardHeight;
+      overflowContainers.forEach(({ el, overflow, height, maxHeight }) => {
+        el.style.overflow = overflow;
+        el.style.height = height;
+        el.style.maxHeight = maxHeight;
+      });
+
       const link = document.createElement('a');
       link.download = `local-wrapped-${analytics.year}-${slide.kind}.png`;
       link.href = dataUrl;

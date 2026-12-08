@@ -596,7 +596,7 @@ function MiniWrappedPreview({ analytics, onLaunch }: { analytics: Analytics; onL
       <button
         type="button"
         onClick={onLaunch}
-        className="mx-auto mt-3 flex w-full max-w-[22rem] items-center justify-center gap-2 rounded-xl bg-[var(--lw-bg-secondary)] px-4 py-3 text-[12px] font-semibold tracking-[-0.01em] text-[var(--lw-inverse)] transition hover:bg-white active:scale-[0.99]"
+        className="mx-auto mt-3 flex w-full max-w-[22rem] items-center justify-center gap-2 rounded-xl bg-[var(--lw-bg-secondary)] px-4 py-3 text-[12px] font-semibold tracking-[-0.01em] text-[var(--lw-inverse)] transition hover:bg-[var(--lw-surface-strong)] active:scale-[0.99]"
       >
         Launch Full Story
         <ArrowUpRight size={14} />
