@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { computeAnalytics } from '../analytics/engine';
 import { buildStory } from '../lib/story';
-import { createSlidePng, downloadPng } from '../lib/pngExport';
 import type { ParseFileResult, UnifiedEvent } from '../types/events';
 import { CardContent } from './CardContent';
 import { UploadDialog } from './UploadDialog';
@@ -201,6 +200,7 @@ export function WrappedPlayer({ events, isDemo = false, onBack, onRestart, onCom
     setPaused(true);
 
     try {
+      const { createSlidePng, downloadPng } = await import('../lib/pngExport');
       const blob = await createSlidePng(exportSlideRef.current);
       downloadPng(blob, `local-wrapped-${analytics.year}-${slide.kind}.png`);
     } catch (error) {
