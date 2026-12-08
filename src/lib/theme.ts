@@ -53,9 +53,11 @@ export const FONT_LABELS: Record<FontId, string> = {
 };
 
 export const FONT_FAMILIES: Record<FontId, string> = {
-  bricolage: '"Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif',
-  schibsted: '"Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif',
-  system: 'ui-sans-serif, system-ui, sans-serif',
+  bricolage:
+    '"Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+  schibsted:
+    '"Schibsted Grotesk", ui-sans-serif, system-ui, "Helvetica Neue", Helvetica, Arial, sans-serif',
+  system: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
 };
 
 export const THEME_STORAGE_KEY = STORAGE_KEY;
