@@ -677,7 +677,7 @@ export function DropzoneLanding({ onComplete, onDemo }: DropzoneLandingProps) {
           </div>
         </header>
 
-        <section className="pb-20 lg:pb-28">
+        <section className="grid gap-12 pb-20 lg:grid-cols-[minmax(0,1.15fr)_minmax(20rem,0.85fr)] lg:items-start lg:gap-10 lg:pb-28">
           <div className="min-w-0">
             <div className="mb-8">
               <h1 className="max-w-[14ch] text-[clamp(3.2rem,8vw,5.5rem)] font-semibold leading-[1.02] tracking-[-0.05em] text-[var(--lw-text)]">
@@ -857,16 +857,19 @@ export function DropzoneLanding({ onComplete, onDemo }: DropzoneLandingProps) {
               </div>
             </div>
           </div>
-        </section>
-
-        <section className="pb-16 lg:pb-24">
-          <div className="mb-6 flex items-center justify-between">
-            <div>
-              <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-[var(--lw-text)]/35">Live story preview</p>
-              <span className="font-mono text-[8px] uppercase tracking-[0.12em] text-[var(--lw-text)]/25">Interactive</span>
+          <aside className="hidden min-w-0 lg:sticky lg:top-8 lg:block" aria-label="Live story preview">
+            <div className="mb-5 flex items-center justify-between">
+              <div>
+                <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-[var(--lw-text)]/35">
+                  Live story preview
+                </p>
+                <span className="font-mono text-[8px] uppercase tracking-[0.12em] text-[var(--lw-text)]/25">
+                  Interactive
+                </span>
+              </div>
             </div>
-          </div>
-          <MiniWrappedPreview analytics={demoAnalytics} onLaunch={onDemo} />
+            <MiniWrappedPreview analytics={demoAnalytics} onLaunch={onDemo} />
+          </aside>
         </section>
 
         <section className="pb-12 lg:pb-16">

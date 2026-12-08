@@ -13,6 +13,42 @@ const GOOGLE_FONT_STORAGE_KEY = 'local-wrapped-google-font';
 
 const DEFAULTS: ThemePrefs = { mode: 'dark', font: 'system' };
 
+export const GOOGLE_FONTS = [
+  'Inter',
+  'Roboto',
+  'Open Sans',
+  'Lato',
+  'Montserrat',
+  'Poppins',
+  'Raleway',
+  'Source Sans 3',
+  'Ubuntu',
+  'Manrope',
+  'Space Grotesk',
+  'Outfit',
+  'Plus Jakarta Sans',
+  'DM Sans',
+  'Urbanist',
+] as const;
+
+export const GOOGLE_FONT_CSS_FAMILIES: Record<(typeof GOOGLE_FONTS)[number], string> = {
+  Inter: 'Inter Variable',
+  Roboto: 'Roboto Variable',
+  'Open Sans': 'Open Sans Variable',
+  Lato: 'Lato',
+  Montserrat: 'Montserrat Variable',
+  Poppins: 'Poppins',
+  Raleway: 'Raleway Variable',
+  'Source Sans 3': 'Source Sans 3',
+  Ubuntu: 'Ubuntu',
+  Manrope: 'Manrope Variable',
+  'Space Grotesk': 'Space Grotesk Variable',
+  Outfit: 'Outfit Variable',
+  'Plus Jakarta Sans': 'Plus Jakarta Sans Variable',
+  'DM Sans': 'DM Sans Variable',
+  Urbanist: 'Urbanist Variable',
+};
+
 
 export function loadPrefs(): ThemePrefs {
   if (typeof window === 'undefined') return DEFAULTS;
@@ -22,14 +58,23 @@ export function loadPrefs(): ThemePrefs {
     const googleFontRaw = localStorage.getItem(GOOGLE_FONT_STORAGE_KEY);
     const parsed = raw ? (JSON.parse(raw) as { mode?: string; font?: string; googleFontFamily?: string }) : {};
     const mode = parsed.mode === 'light' || parsed.mode === 'dark' ? parsed.mode : DEFAULTS.mode;
+    const storedGoogleFont = parsed.googleFontFamily ?? googleFontRaw ?? undefined;
+    const googleFontFamily =
+      storedGoogleFont === 'Source Sans Pro' ? 'Source Sans 3' : storedGoogleFont;
+    const supportedGoogleFont =
+      googleFontFamily && googleFontFamily in GOOGLE_FONT_CSS_FAMILIES
+        ? googleFontFamily
+        : undefined;
+    const storedFont =
+      fontRaw === 'google-custom' && !supportedGoogleFont ? DEFAULTS.font : fontRaw;
     const font =
-      fontRaw === 'bricolage' || fontRaw === 'schibsted' || fontRaw === 'system' || fontRaw === 'google-custom'
-        ? (fontRaw as FontId)
+      storedFont === 'bricolage' || storedFont === 'schibsted' || storedFont === 'system' || storedFont === 'google-custom'
+        ? (storedFont as FontId)
         : DEFAULTS.font;
     return {
       mode,
       font,
-      googleFontFamily: parsed.googleFontFamily ?? googleFontRaw ?? undefined,
+      googleFontFamily: supportedGoogleFont,
     };
   } catch {
     return DEFAULTS;
@@ -43,6 +88,8 @@ export function savePrefs(prefs: ThemePrefs): void {
     localStorage.setItem(FONT_STORAGE_KEY, prefs.font);
     if (prefs.googleFontFamily) {
       localStorage.setItem(GOOGLE_FONT_STORAGE_KEY, prefs.googleFontFamily);
+    } else {
+      localStorage.removeItem(GOOGLE_FONT_STORAGE_KEY);
     }
   } catch {
     // localStorage may be unavailable or quota-limited in private browsing.
@@ -56,8 +103,11 @@ export function applyTheme(prefs: ThemePrefs): void {
   root.setAttribute('data-font', prefs.font);
   root.classList.toggle('dark', prefs.mode === 'dark');
   root.style.colorScheme = prefs.mode;
-  if (prefs.font === 'google-custom' && prefs.googleFontFamily) {
-    root.style.setProperty('--lw-google-font-family', `"${prefs.googleFontFamily}", ui-sans-serif, system-ui, sans-serif`);
+  const googleFont = prefs.googleFontFamily
+    ? GOOGLE_FONT_CSS_FAMILIES[prefs.googleFontFamily as keyof typeof GOOGLE_FONT_CSS_FAMILIES]
+    : undefined;
+  if (prefs.font === 'google-custom' && googleFont) {
+    root.style.setProperty('--lw-google-font-family', `"${googleFont}", ui-sans-serif, system-ui, sans-serif`);
   } else {
     root.style.removeProperty('--lw-google-font-family');
   }
@@ -77,23 +127,5 @@ export const FONT_FAMILIES: Record<FontId, string> = {
   system: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
   'google-custom': 'var(--lw-google-font-family, ui-sans-serif, system-ui, sans-serif)',
 };
-
-export const GOOGLE_FONTS: string[] = [
-  'Inter',
-  'Roboto',
-  'Open Sans',
-  'Lato',
-  'Montserrat',
-  'Poppins',
-  'Raleway',
-  'Source Sans Pro',
-  'Ubuntu',
-  'Manrope',
-  'Space Grotesk',
-  'Outfit',
-  'Plus Jakarta Sans',
-  'DM Sans',
-  'Urbanist',
-];
 
 export const THEME_STORAGE_KEY = STORAGE_KEY;
