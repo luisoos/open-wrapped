@@ -152,6 +152,10 @@ body {
   --lw-font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
+[data-font='google-custom'] body {
+  --lw-font-family: var(--lw-google-font-family, ui-sans-serif, system-ui, sans-serif);
+}
+
 button {
   -webkit-tap-highlight-color: transparent;
   font-family: inherit;
@@ -202,6 +206,10 @@ button {
 
   [data-font='system'] .font-display {
     --lw-display-font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  [data-font='google-custom'] .font-display {
+    --lw-display-font-family: var(--lw-google-font-family, ui-sans-serif, system-ui, sans-serif);
   }
 
   .story-scroll {
