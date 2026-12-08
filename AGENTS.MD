@@ -109,7 +109,7 @@ Design the UI with an editorial, high-contrast Spotify Wrapped / Apple Music Rep
 3. Implement src/types/events.ts, all 8 parsers in src/parsers/ (spotify, youtube, chatgpt, gemini, screentime, zepp, fitx, github), src/workers/parser.worker.ts, src/analytics/engine.ts, and src/data/demoDataset.ts.
 4. Write comprehensive Vitest unit tests in tests/parsers.test.ts and tests/analytics.test.ts testing every parser (including every file in ./fixtures/), ZIP extraction, and cross-domain correlation math. Commit checkpoint 2 & 3.
 5. Build DropzoneLanding.tsx and WrappedPlayer.tsx with polished Framer Motion animations and PNG export. Commit checkpoint 4.
-6. Run npx tsc --noEmit, npm test -- --run, and npm run build. Fix any TypeScript, lint, test, or bundler issues until all three exit with code 0, then commit checkpoint 5.
+6. Run pnpm exec tsc --noEmit, pnpm test -- --run, and pnpm build. Fix any TypeScript, lint, test, or bundler issues until all three exit with code 0, then commit checkpoint 5.
 
 *(Vergiss nicht, in deiner `README.md` in der Tabelle noch `Calendar` durch `GitHub` zu ersetzen, damit Doku und Code zusammenpassen.)*
 
@@ -127,6 +127,6 @@ CRITICAL EXECUTION RULES:
 - DO NOT stop between phases, DO NOT ask for confirmation, and DO NOT summarize partial progress while tasks remain unfinished.
 - DO NOT leave `TODO` comments, stub functions, or placeholder UI components anywhere. Every parser (spotify, youtube, chatgpt, gemini, screentime, zepp, fitx, github), correlation metric, Framer Motion animation, and PNG export must be fully implemented and working.
 - Create git checkpoint commits after each milestone as specified in Section 6.
-- Run `npx tsc --noEmit`, `npm test -- --run`, and `npm run build`. Inspect every warning or error, fix the root cause, and re-run all three commands until every single one exits with code 0.
+- Run `pnpm exec tsc --noEmit`, `pnpm test -- --run`, and `pnpm build`. Inspect every warning or error, fix the root cause, and re-run all three commands until every single one exits with code 0.
 
 Begin immediately by reading `AGENTS.md` and listing `./fixtures/`.
