@@ -639,8 +639,14 @@ function FitnessSlide({ analytics, slide }: { analytics: Analytics; slide: Story
       <div className="mt-4 grid grid-cols-2 gap-2">
         <StatTile label="steps" value={formatCompact(stats.totalSteps)} detail="all those little walks" accent={slide.theme.accent} />
         <StatTile label="avg sleep" value={`${formatHours(stats.averageSleepHours)}h`} detail={`${stats.sleepNights} nights tracked`} />
-        <StatTile label="favorite day" value={stats.favoriteTrainingWeekday.slice(0, 3)} />
-        <StatTile label="training hour" value={hourLabel(stats.favoriteTrainingHour)} />
+        <StatTile
+          label="favorite day"
+          value={stats.workouts ? stats.favoriteTrainingWeekday.slice(0, 3) : '—'}
+        />
+        <StatTile
+          label="training hour"
+          value={stats.workouts ? hourLabel(stats.favoriteTrainingHour) : '—'}
+        />
       </div>
       <div className="mt-4 flex min-h-0 flex-col">
         <p className="mb-2 flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--lw-text)]/45">

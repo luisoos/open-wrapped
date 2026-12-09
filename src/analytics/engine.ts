@@ -615,18 +615,18 @@ export function computeAnalytics(input: UnifiedEvent[]): Analytics {
   const sleepEvents = zeppEvents.filter((event) => event.category === 'sleep' && (event.durationSec ?? 0) > 0);
   const stepEvents = zeppEvents.filter((event) => metaString(event, 'source') === 'zepp-activity');
   const workoutTypeMap = new Map<string, number>();
-  for (const event of trainingEvents) addToMap(workoutTypeMap, event.title, 1);
+  for (const event of zeppWorkouts) addToMap(workoutTypeMap, event.title, 1);
   const fitness: FitnessStats | undefined =
     fitxEvents.length || zeppWorkouts.length || sleepEvents.length || stepEvents.length
       ? {
           gymVisits: fitxEvents.length,
-          workouts: trainingEvents.length,
+          workouts: zeppWorkouts.length,
           mergedGymSessions,
           totalSteps: Math.round(stepEvents.reduce((total, event) => total + (event.value ?? metaNumber(event, 'steps')), 0)),
           averageSleepHours: rounded(average(sleepEvents.map((event) => (event.durationSec ?? 0) / 3600))),
           sleepNights: sleepEvents.length,
-          favoriteTrainingWeekday: weekdayOf(trainingEvents),
-          favoriteTrainingHour: peakHourOf(trainingEvents),
+          favoriteTrainingWeekday: zeppWorkouts.length ? weekdayOf(zeppWorkouts) : '—',
+          favoriteTrainingHour: zeppWorkouts.length ? peakHourOf(zeppWorkouts) : 0,
           workoutTypes: topRanked(workoutTypeMap, 5, 'sessions'),
         }
       : undefined;

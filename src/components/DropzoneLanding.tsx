@@ -70,9 +70,9 @@ const GUIDE = [
     source: 'YouTube',
     icon: Youtube,
     color: '#FB7185',
-    format: 'JSON / ZIP',
+    format: 'HTML / JSON / ZIP',
     path: 'takeout.google.com → YouTube and YouTube Music → History only',
-    note: 'Switch History format from HTML to JSON. Drop watch-history.json or the ZIP.',
+    note: 'Upload watch-history.html, watch-history.json or the complete Takeout ZIP.',
   },
   {
     id: 'chatgpt',
@@ -88,9 +88,9 @@ const GUIDE = [
     source: 'Gemini',
     icon: Gem,
     color: '#67E8F9',
-    format: 'JSON',
+    format: 'HTML / JSON / ZIP',
     path: 'takeout.google.com → My Activity → Select only "Gemini Apps"',
-    note: 'Set activity format to JSON (not HTML). Drop MyActivity.json or "Meine Aktivitäten.json".',
+    note: 'Export only "Gemini Apps", then upload MyActivity.html / MyActivity.json or the complete Takeout ZIP.',
   },
   {
     id: 'screentime',
@@ -743,7 +743,7 @@ export function DropzoneLanding({ onComplete, onDemo }: DropzoneLandingProps) {
                   {parsing ? 'Parsing locally…' : dragging ? 'Drop to parse locally' : 'Drop a ZIP or export files'}
                 </p>
                 <p className="mt-2 max-w-[48ch] text-[11px] leading-[1.6] text-[var(--lw-text)]/35">
-                  {parsing ? progress.currentFile?.split('/').pop() || progress.message || 'Working in this tab' : '.zip · .tar.gz · .json · .csv · .txt · .pdf'}
+                  {parsing ? progress.currentFile?.split('/').pop() || progress.message || 'Working in this tab'                   : '.zip · .tar.gz · .json · .html · .csv · .txt · .pdf'}
                 </p>
                 <span className="mt-5 rounded-lg border border-[var(--lw-border)] bg-[var(--lw-surface)] px-4 py-2 text-[10px] font-medium text-[var(--lw-text)]/55 transition hover:text-[var(--lw-text)]">
                   Choose files
@@ -752,7 +752,7 @@ export function DropzoneLanding({ onComplete, onDemo }: DropzoneLandingProps) {
                   ref={inputRef}
                   type="file"
                   multiple
-                  accept=".json,.csv,.txt,.zip,.gz,.tgz,.pdf,application/json,text/csv,application/zip,application/pdf"
+                  accept=".json,.html,.htm,.csv,.txt,.zip,.gz,.tgz,.pdf,application/json,text/html,text/csv,application/zip,application/pdf"
                   className="hidden"
                   onChange={(event) => {
                     if (event.target.files) void handleFiles(event.target.files);

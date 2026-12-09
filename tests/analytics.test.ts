@@ -216,12 +216,13 @@ describe('per-source stats', () => {
     ]);
     expect(analytics.fitness).toMatchObject({
       gymVisits: 1,
-      workouts: 2,
+      workouts: 1,
       totalSteps: 9000,
       averageSleepHours: 8,
       sleepNights: 2,
     });
-    expect(analytics.fitness?.favoriteTrainingWeekday).toBe('Tuesday');
+    expect(analytics.fitness?.favoriteTrainingWeekday).toBe('Wednesday');
+    expect(analytics.fitness?.workoutTypes.map((item) => item.label)).toEqual(['Running']);
   });
 
   it('merges FitX and Zepp gym sessions on the same calendar date', () => {
@@ -242,8 +243,8 @@ describe('per-source stats', () => {
       mergedGymSessions: 1,
     });
     expect(analytics.fitness?.workoutTypes.map((item) => item.label)).toEqual([
-      'FitX + Strength Training',
       'Outdoor Running',
+      'Strength Training',
     ]);
   });
 });

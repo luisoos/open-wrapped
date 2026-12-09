@@ -20,6 +20,7 @@ describe('UI smoke rendering', () => {
     expect(html).toContain('Your year across every app');
     expect(html).toContain('0 BYTES UPLOADED');
     expect(html).toContain('How to export your data');
+    expect(html).toContain('accept=".json,.html,.htm,.csv,.txt');
     expect(html).toContain('class="hidden min-w-0 lg:sticky lg:top-8 lg:block"');
     expect(html).toContain('aria-label="Live story preview"');
   });

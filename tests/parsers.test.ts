@@ -347,6 +347,19 @@ describe('fitx adapter', () => {
     expect(result?.events[0]?.durationSec).toBe(3600);
     expect(result?.events[0]?.title).toContain('Witten-Mitte');
   });
+
+  it('does not turn timestamped Google Takeout HTML or JSON into FitX visits', async () => {
+    const html = await parseFitx({
+      filename: 'fitx-history.html',
+      content: '<div>FitX<br></div><div>08.12.2026, 19:25:17 MEZ</div>',
+    });
+    const json = await parseFitx({
+      filename: 'fitx-export.json',
+      content: JSON.stringify({ title: 'Gemini prompt about FitX', time: '2026-12-08T19:25:17Z' }),
+    });
+    expect(html?.events).toEqual([]);
+    expect(json?.events).toEqual([]);
+  });
 });
 
 describe('github adapter', () => {

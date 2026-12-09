@@ -193,7 +193,7 @@ export function UploadDialog({ open, onClose, onComplete }: UploadDialogProps) {
               <p className="mt-1 max-w-[34ch] text-[10px] leading-[1.55] text-[var(--lw-text)]/35">
                 {parsing
                   ? progress.currentFile?.split('/').pop() || progress.message || 'Working in this tab'
-                  : '.zip · .tar.gz · .json · .csv · .txt · .pdf'}
+                  : '.zip · .tar.gz · .json · .html · .csv · .txt · .pdf'}
               </p>
               <span className="mt-3 rounded-lg border border-[var(--lw-border)] bg-[var(--lw-surface)] px-2.5 py-1.5 text-[9px] font-medium text-[var(--lw-text)]/55 transition hover:text-[var(--lw-text)]">
                 Choose files
@@ -202,7 +202,7 @@ export function UploadDialog({ open, onClose, onComplete }: UploadDialogProps) {
                 ref={inputRef}
                 type="file"
                 multiple
-                accept=".json,.csv,.txt,.zip,.gz,.tgz,.pdf,application/json,text/csv,application/zip,application/pdf"
+                accept=".json,.html,.htm,.csv,.txt,.zip,.gz,.tgz,.pdf,application/json,text/html,text/csv,application/zip,application/pdf"
                 className="hidden"
                 onChange={(event) => {
                   if (event.target.files) void handleFiles(event.target.files);
