@@ -32,6 +32,8 @@ const FIXTURES = [
   'github_issue_comments.sample.json',
   'github_commit_comments.sample.json',
   'github_commits.sample.json',
+  'youtube-history.html',
+  'gemini-session.html',
 ];
 
 describe('fixture ground truth', () => {
@@ -84,6 +86,34 @@ describe('spotify adapter', () => {
 });
 
 describe('youtube adapter', () => {
+  it('parses the Google Takeout HTML fixture including deleted videos and German timestamps', () => {
+    const result = parseYoutube(fixture('youtube-history.html'));
+    expect(result?.events).toHaveLength(4);
+    expect(result?.events[0]).toMatchObject({
+      source: 'youtube',
+      title: 'Sauerteigbrot für Anfänger – Schritt für Schritt',
+      subtitle: 'Backstube Nord',
+      timestamp: '2026-12-08T18:25:17.000Z',
+      meta: {
+        url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        channel: 'Backstube Nord',
+        channelUrl: 'https://www.youtube.com/channel/UC0000000000000000000001',
+      },
+    });
+    expect(result?.events[1]?.title).toContain('🌱☀️🍅');
+    expect(result?.events[2]).toMatchObject({
+      title: "Newton's Laws & Orbital Mechanics Explained Simply",
+      timestamp: '2026-12-05T18:13:59.000Z',
+    });
+    expect(result?.events[3]).toMatchObject({
+      title: 'https://www.youtube.com/watch?v=deleted0004',
+      timestamp: '2026-12-05T18:12:26.000Z',
+      meta: { url: 'https://www.youtube.com/watch?v=deleted0004' },
+    });
+    expect(result?.events[3]?.subtitle).toBeUndefined();
+    expect(result?.events[3]?.meta?.channel).toBeUndefined();
+  });
+
   it('strips localized prefixes and ignores ads', () => {
     const result = parseYoutube({
       filename: 'watch-history.json',
@@ -160,6 +190,43 @@ describe('chatgpt adapter', () => {
 });
 
 describe('gemini adapter', () => {
+  it('parses the Google Takeout HTML fixture with multiline prompts and formatted replies', () => {
+    const result = parseGemini(fixture('gemini-session.html'));
+    expect(result?.events).toHaveLength(2);
+    expect(result?.events[0]).toMatchObject({
+      source: 'gemini',
+      title: 'Erkläre mir kurz den Unterschied zwischen innerHTML und textContent in JavaScript.',
+      timestamp: '2026-12-08T19:14:05.000Z',
+      meta: {
+        product: 'gemini',
+        response: expect.stringContaining('textContent gibt den reinen Textinhalt'),
+      },
+    });
+    expect(result?.events[1]).toMatchObject({
+      title: 'Schreibe ein Regex für deutsche Zeitstempel wie "08.12.2026, 19:25:17 MEZ"\nund gib ein kurzes JS-Beispiel.',
+      timestamp: '2026-12-08T19:18:42.000Z',
+    });
+    expect(result?.events[1]?.meta?.response).toContain('```');
+    expect(result?.events[1]?.meta?.response).toContain('const regex');
+    expect(result?.events[1]?.meta?.response).toContain('• Gruppe 1: Datum');
+    expect(result?.events[1]?.meta?.response).toContain('z. B. MEZ oder MESZ');
+  });
+
+  it('keeps YouTube and Gemini HTML entries isolated and routes each file to its own parser', async () => {
+    const youtube = fixture('youtube-history.html');
+    const gemini = fixture('gemini-session.html');
+    expect(parseYoutube(gemini)).toBeNull();
+    expect(parseGemini(youtube)).toBeNull();
+
+    const parsed = await parseFiles([
+      { name: youtube.filename, content: youtube.content },
+      { name: gemini.filename, content: gemini.content },
+    ]);
+    expect(parsed.results.map((item) => item.source)).toEqual(['youtube', 'gemini']);
+    expect(parsed.events.filter((event) => event.source === 'youtube')).toHaveLength(4);
+    expect(parsed.events.filter((event) => event.source === 'gemini')).toHaveLength(2);
+  });
+
   it('cleans localized prompt prefixes', () => {
     const result = parseGemini({
       filename: 'MyActivity.json',

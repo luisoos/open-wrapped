@@ -5,6 +5,7 @@ export type SlideKind =
   | 'overview'
   | 'spotify'
   | 'youtube'
+  | 'gemini'
   | 'ai'
   | 'github'
   | 'screentime'
@@ -44,6 +45,7 @@ export const THEMES: Record<SlideKind, StoryTheme> = {
   overview: theme('#67e8f9', '#ecfeff', 'rgba(6,182,212,0.3)', 'rgba(59,130,246,0.28)'),
   spotify: theme('#4ade80', '#f0fdf4', 'rgba(34,197,94,0.32)', 'rgba(163,230,53,0.2)'),
   youtube: theme('#fb7185', '#fff1f2', 'rgba(239,68,68,0.32)', 'rgba(249,115,22,0.24)'),
+  gemini: theme('#67e8f9', '#ecfeff', 'rgba(6,182,212,0.32)', 'rgba(99,102,241,0.24)'),
   ai: theme('#c084fc', '#faf5ff', 'rgba(168,85,247,0.34)', 'rgba(236,72,153,0.22)'),
   github: theme('#7dd3fc', '#f0f9ff', 'rgba(14,165,233,0.3)', 'rgba(99,102,241,0.26)'),
   screentime: theme('#fbbf24', '#fffbeb', 'rgba(245,158,11,0.3)', 'rgba(244,63,94,0.2)'),
@@ -66,6 +68,9 @@ export function buildStory(analytics: Analytics): StorySlide[] {
   }
   if (analytics.youtube) {
     slides.push({ id: 'youtube', kind: 'youtube', kicker: 'Your watch queue', theme: THEMES.youtube });
+  }
+  if (analytics.gemini) {
+    slides.push({ id: 'gemini', kind: 'gemini', kicker: 'Your Gemini year', theme: THEMES.gemini });
   }
   if (analytics.ai) {
     slides.push({ id: 'ai', kind: 'ai', kicker: 'Your AI co-pilot', theme: THEMES.ai });

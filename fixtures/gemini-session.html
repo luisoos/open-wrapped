@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Mein Aktivitätsverlauf</title>
+</head>
+<body>
+  <div class="mdl-grid">
+
+    <!-- Case 1: Standard-Prompt (Deutsches Datumsformat, einfache Textantwort) -->
+    <div class="outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp">
+      <div class="mdl-grid">
+        <div class="header-cell mdl-cell mdl-cell--12-col">
+          <p class="mdl-typography--title">Gemini-Apps<br></p>
+        </div>
+        <div class="content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1">
+          Prompt: Erkläre mir kurz den Unterschied zwischen innerHTML und textContent in JavaScript.<br>
+          08.12.2026, 20:14:05 MEZ<br>
+          <p><b>textContent</b> gibt den reinen Textinhalt eines Elements zurück oder setzt ihn, ohne HTML-Tags zu parsen. <b>innerHTML</b> hingegen interpretiert den String als HTML und erstellt entsprechende DOM-Knoten, was bei ungeprüften Nutzereingaben ein XSS-Risiko darstellt.</p>
+        </div>
+        <div class="content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right"></div>
+        <div class="content-cell mdl-cell mdl-cell--12-col mdl-typography--caption">
+          <b>Produkte:</b><br>&emsp;Gemini-Apps<br>
+          <b>Warum steht das hier?</b><br>&emsp;Diese Aktivität wurde in Ihrem Google-Konto gespeichert, weil die folgenden Einstellungen aktiviert waren:&nbsp;Aktivitäten in Gemini-Apps.&nbsp;<a href="https://myaccount.google.com/activitycontrols">Hier können Sie diese Einstellungen bearbeiten.</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Case 2: Edge-Case – Mehrzeiliger Prompt, HTML-Entities & Codeblock in der Antwort -->
+    <div class="outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp">
+      <div class="mdl-grid">
+        <div class="header-cell mdl-cell mdl-cell--12-col">
+          <p class="mdl-typography--title">Gemini-Apps<br></p>
+        </div>
+        <div class="content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1">
+          Prompt: Schreibe ein Regex für deutsche Zeitstempel wie &quot;08.12.2026, 19:25:17 MEZ&quot;<br>und gib ein kurzes JS-Beispiel.<br>
+          08.12.2026, 20:18:42 MEZ<br>
+          <p>Hier ist ein passender regulärer Ausdruck:</p>
+          <pre><code>const regex = /^(\d{2}\.\d{2}\.\d{4}),\s(\d{2}:\d{2}:\d{2})\s([A-Z]+)$/;</code></pre>
+          <ul>
+            <li>Gruppe 1: Datum</li>
+            <li>Gruppe 2: Uhrzeit</li>
+            <li>Gruppe 3: Zeitzone (z.&nbsp;B. MEZ oder MESZ)</li>
+          </ul>
+        </div>
+        <div class="content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1 mdl-typography--text-right"></div>
+        <div class="content-cell mdl-cell mdl-cell--12-col mdl-typography--caption">
+          <b>Produkte:</b><br>&emsp;Gemini-Apps<br>
+          <b>Warum steht das hier?</b><br>&emsp;Diese Aktivität wurde in Ihrem Google-Konto gespeichert, weil die folgenden Einstellungen aktiviert waren:&nbsp;Aktivitäten in Gemini-Apps.&nbsp;<a href="https://myaccount.google.com/activitycontrols">Hier können Sie diese Einstellungen bearbeiten.</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>

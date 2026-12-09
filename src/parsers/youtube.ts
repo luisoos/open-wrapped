@@ -8,6 +8,12 @@ import {
   parseJson,
   stripHtml,
 } from './utils';
+import {
+  extractDivsByClass,
+  htmlToText,
+  parseGermanTakeoutTimestamp,
+  takeoutTimestampMatch,
+} from './googleTakeoutHtml';
 
 const TITLE_PREFIXES = /^(?:watched(?:\s+video)?|angesehen(?::)?|gesehen(?::)?|viewed)\s+/i;
 const TIME_FIELDS = [
@@ -65,6 +71,7 @@ const WATCH_TIME_FIELDS = [
   'watchdurationminutes',
   'playtime',
 ];
+const VIDEO_DURATION_FIELDS = ['videoduration', 'videodurationseconds', 'videolength', 'contentduration'];
 
 type WatchRow = Record<string, unknown>;
 
@@ -149,8 +156,8 @@ function timestampFrom(row: WatchRow): string | null {
   return normalizeTimestamp(timeField?.value) ?? normalizeTimestamp(dateField?.value);
 }
 
-function durationSeconds(row: WatchRow): number | undefined {
-  const field = rowField(row, WATCH_TIME_FIELDS);
+function durationSeconds(row: WatchRow, fields = WATCH_TIME_FIELDS): number | undefined {
+  const field = rowField(row, fields);
   if (!field) return undefined;
 
   const text = plainText(field.value).trim();
@@ -197,8 +204,113 @@ function durationSeconds(row: WatchRow): number | undefined {
   return numeric;
 }
 
+function videoFormat(row: WatchRow, url: string): 'short' | 'long' | undefined {
+  const field = rowField(row, ['videoformat', 'videotype', 'contentformat', 'contenttype', 'isshort', 'shorts']);
+  if (field) {
+    const value = typeof field.value === 'boolean' ? String(field.value) : plainText(field.value).toLowerCase();
+    if (['true', 'short', 'shorts', 'short-form', 'shortform'].includes(value)) return 'short';
+    if (['false', 'long', 'long-form', 'longform'].includes(value)) return 'long';
+  }
+  const videoDuration = durationSeconds(
+    { videoDuration: rowField(row, VIDEO_DURATION_FIELDS)?.value },
+    VIDEO_DURATION_FIELDS,
+  );
+  if (videoDuration !== undefined) return videoDuration < 60 ? 'short' : 'long';
+  if (/youtube\.com\/shorts\//i.test(url)) return 'short';
+  if (/youtube\.com\/watch\?v=/i.test(url) || /youtu\.be\//i.test(url)) return 'long';
+  return undefined;
+}
+
 function isCsv(input: ParserInput): boolean {
   return /\.(?:csv|tsv)$/i.test(input.filename);
+}
+
+function isHtml(input: ParserInput): boolean {
+  return /\.html?$/i.test(input.filename) || /^\s*<!doctype html|^\s*<html\b/i.test(input.content);
+}
+
+function isYoutubeVideoUrl(value: string): boolean {
+  return /(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)/i.test(value);
+}
+
+function htmlAnchors(content: string): Array<{ href: string; text: string }> {
+  const anchors: Array<{ href: string; text: string }> = [];
+  for (const match of content.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi)) {
+    const href = match[1]?.match(/\bhref\s*=\s*(["'])(.*?)\1/i)?.[2] ?? '';
+    anchors.push({ href, text: htmlToText(match[2] ?? '') });
+  }
+  return anchors;
+}
+
+function parseYoutubeHtml(input: ParserInput): ParserResult {
+  const events: ParserResult['events'] = [];
+  let malformed = 0;
+  const entries = extractDivsByClass(input.content, 'outer-cell');
+
+  entries.forEach((entry, index) => {
+    const header = extractDivsByClass(entry.html, 'header-cell')
+      .map((cell) => htmlToText(cell.html))
+      .join(' ');
+    if (!/youtube/i.test(header)) return;
+
+    const body = extractDivsByClass(entry.html, 'content-cell').find((cell) =>
+      takeoutTimestampMatch(cell.html),
+    );
+    if (!body) {
+      malformed += 1;
+      return;
+    }
+
+    const timestampMatch = takeoutTimestampMatch(body.html);
+    const timestamp = timestampMatch ? parseGermanTakeoutTimestamp(timestampMatch.text) : null;
+    const anchors = htmlAnchors(body.html);
+    const video = anchors.find((anchor) => isYoutubeVideoUrl(anchor.href));
+    if (!timestamp || !video?.href) {
+      malformed += 1;
+      return;
+    }
+
+    const channel = anchors.find(
+      (anchor) =>
+        /youtube\.com\/(?:channel\/|@|c\/|user\/)/i.test(anchor.href) && Boolean(anchor.text),
+    );
+    const title = video.text || video.href;
+    const format = videoFormat({}, video.href);
+    events.push(
+      makeEvent(
+        'youtube',
+        'video',
+        timestamp,
+        {
+          title,
+          ...(channel ? { subtitle: channel.text } : {}),
+          value: 1,
+          meta: {
+            url: video.href,
+            ...(channel ? { channel: channel.text, channelUrl: channel.href } : {}),
+            ...(format ? { videoFormat: format } : {}),
+          },
+        },
+        index,
+      ),
+    );
+  });
+
+  return {
+    events,
+    warnings: malformed ? [`Skipped ${malformed} malformed YouTube HTML entries.`] : [],
+  };
+}
+
+function looksLikeYoutubeHtml(content: string): boolean {
+  return (
+    extractDivsByClass(content, 'outer-cell').some((entry) => {
+      const header = extractDivsByClass(entry.html, 'header-cell')
+        .map((cell) => htmlToText(cell.html))
+        .join(' ');
+      return /youtube/i.test(header) && htmlAnchors(entry.html).some((anchor) => isYoutubeVideoUrl(anchor.href));
+    })
+  );
 }
 
 function csvRows(input: ParserInput): WatchRow[] {
@@ -233,6 +345,7 @@ function jsonLooksLikeYoutube(rows: unknown[]): boolean {
 
 export function detectYoutube(input: ParserInput): boolean {
   const filename = input.filename.toLowerCase();
+  if (isHtml(input)) return looksLikeYoutubeHtml(input.content);
   if (/watch[-_ ]?history|youtube/.test(filename)) return true;
 
   if (isCsv(input)) return csvLooksLikeYoutube(csvRows(input));
@@ -246,6 +359,7 @@ function rowsForInput(input: ParserInput): WatchRow[] {
 
 export function parseYoutube(input: ParserInput): ParserResult | null {
   if (!detectYoutube(input)) return null;
+  if (isHtml(input)) return parseYoutubeHtml(input);
   const rows = rowsForInput(input);
   const events: ParserResult['events'] = [];
   let ads = 0;
@@ -274,6 +388,7 @@ export function parseYoutube(input: ParserInput): ParserResult | null {
     const channel = channelFrom(row);
     const watchTimeSec = durationSeconds(row);
     const url = plainText(rowField(row, URL_FIELDS)?.value);
+    const format = videoFormat(row, url);
     events.push(
       makeEvent(
         'youtube',
@@ -287,6 +402,7 @@ export function parseYoutube(input: ParserInput): ParserResult | null {
           meta: {
             channel,
             url,
+            ...(format ? { videoFormat: format } : {}),
             ...(watchTimeSec === undefined ? {} : { watchTimeSec }),
           },
         },

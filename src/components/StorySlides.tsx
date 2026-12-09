@@ -307,6 +307,54 @@ function YoutubeSlide({ analytics, slide }: { analytics: Analytics; slide: Story
           accent={slide.theme.accent}
         />
       </div>
+      {(stats.shortFormWatchTimeSeconds > 0 || stats.longFormWatchTimeSeconds > 0) && (
+        <Reveal className="mt-4 rounded-xl border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] p-3">
+          <div className="mb-2 flex items-center justify-between gap-2 text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--lw-text)]/55">
+            <span>Shorts vs. longform watch time</span>
+            <span>{formatHours((stats.shortFormWatchTimeSeconds + stats.longFormWatchTimeSeconds) / 3600)} h</span>
+          </div>
+          <div
+            aria-label={`${stats.shortFormWatchTimeShare}% Shorts, ${stats.longFormWatchTimeShare}% longform watch time`}
+            className="flex h-2 overflow-hidden rounded-full bg-[var(--lw-border)]"
+            role="img"
+          >
+            <div className="h-full bg-rose-400" style={{ width: `${stats.shortFormWatchTimeShare}%` }} />
+            <div className="h-full bg-cyan-300" style={{ width: `${stats.longFormWatchTimeShare}%` }} />
+          </div>
+          <div className="mt-2 flex justify-between text-[9px] font-semibold text-[var(--lw-text)]/65">
+            <span>Shorts · {stats.shortFormWatchTimeShare}%</span>
+            <span>Longform · {stats.longFormWatchTimeShare}%</span>
+          </div>
+        </Reveal>
+      )}
+    </SlideFrame>
+  );
+}
+
+function GeminiSlide({ analytics, slide }: { analytics: Analytics; slide: StorySlide }) {
+  const stats = analytics.gemini;
+  if (!stats) return null;
+
+  return (
+    <SlideFrame
+      slide={slide}
+      year={analytics.year}
+      footer={
+        <Reveal className="flex items-center gap-2 text-[10px] text-[var(--lw-text)]/45">
+          <Sparkles size={12} style={{ color: slide.theme.accent }} />
+          {formatCompact(stats.responseWords)} words in Gemini replies
+        </Reveal>
+      }
+    >
+      <SlideHeading kicker={slide.kicker} title="Gemini was part of your thinking." accent={slide.theme.accent} />
+      <div className="mt-5 grid grid-cols-2 gap-3">
+        <BigMetric label="prompts" value={stats.sessions} accent={slide.theme.accent} />
+        <BigMetric label="words exchanged" value={stats.totalWords} accent={slide.theme.accent} />
+      </div>
+      <div className="mt-5 grid grid-cols-2 gap-2">
+        <StatTile label="prompt words" value={formatCompact(stats.promptWords)} accent={slide.theme.accent} />
+        <StatTile label="reply words" value={formatCompact(stats.responseWords)} accent={slide.theme.accent} />
+      </div>
     </SlideFrame>
   );
 }
@@ -801,6 +849,8 @@ function renderSlide(slide: StorySlide, analytics: Analytics) {
       return <SpotifySlide analytics={analytics} slide={slide} />;
     case 'youtube':
       return <YoutubeSlide analytics={analytics} slide={slide} />;
+    case 'gemini':
+      return <GeminiSlide analytics={analytics} slide={slide} />;
     case 'ai':
       return <AiSlide analytics={analytics} slide={slide} />;
     case 'github':

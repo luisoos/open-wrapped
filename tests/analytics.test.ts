@@ -105,6 +105,44 @@ describe('per-source stats', () => {
     expect(analytics.ai?.sessions).toBe(2);
   });
 
+  it('compares Shorts and longform by explicitly tracked watch time', () => {
+    const analytics = computeAnalytics([
+      event('youtube', 'video', localIso(2026, 3, 1, 19), 'Short', {
+        durationSec: 600,
+        meta: { videoFormat: 'short' },
+      }),
+      event('youtube', 'video', localIso(2026, 3, 1, 20), 'Long', {
+        durationSec: 1800,
+        meta: { videoFormat: 'long' },
+      }),
+      event('youtube', 'video', localIso(2026, 3, 1, 21), 'Unclassified', { durationSec: 900 }),
+    ]);
+
+    expect(analytics.youtube).toMatchObject({
+      watchTimeSeconds: 3300,
+      shortFormWatchTimeSeconds: 600,
+      longFormWatchTimeSeconds: 1800,
+      shortFormWatchTimeShare: 25,
+      longFormWatchTimeShare: 75,
+    });
+  });
+
+  it('includes parsed Gemini replies in exchanged word counts', () => {
+    const analytics = computeAnalytics([
+      event('gemini', 'ai_chat', localIso(2026, 3, 1, 19), 'Explain closures', {
+        meta: { promptWords: 2, responseWords: 8, promptChars: 16, responseChars: 52 },
+      }),
+    ]);
+
+    expect(analytics.gemini).toEqual({
+      sessions: 1,
+      promptWords: 2,
+      responseWords: 8,
+      totalWords: 10,
+    });
+    expect(analytics.ai?.words).toBe(10);
+  });
+
   it('computes extended AI stats: prompt/response lengths, emojis, heatmap and ChatGPT vs Gemini', () => {
     const analytics = computeAnalytics([
       event('chatgpt', 'ai_chat', localIso(2026, 3, 1, 10), 'Refactor the parser', {

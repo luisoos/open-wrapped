@@ -31,9 +31,20 @@ export interface YoutubeStats {
   videos: number;
   watchTimeSeconds: number;
   watchTimeVideos: number;
+  shortFormWatchTimeSeconds: number;
+  longFormWatchTimeSeconds: number;
+  shortFormWatchTimeShare: number;
+  longFormWatchTimeShare: number;
   topChannels: RankedItem[];
   topChannelsByWatchTime: RankedItem[];
   peakBingeHour: number;
+}
+
+export interface GeminiStats {
+  sessions: number;
+  promptWords: number;
+  responseWords: number;
+  totalWords: number;
 }
 
 export interface AiStats {
@@ -142,6 +153,7 @@ export interface Analytics {
   overview: OverviewStats;
   spotify?: SpotifyStats;
   youtube?: YoutubeStats;
+  gemini?: GeminiStats;
   ai?: AiStats;
   github?: GithubStats;
   screentime?: ScreentimeStats;
@@ -402,13 +414,22 @@ export function computeAnalytics(input: UnifiedEvent[]): Analytics {
   const youtubeEvents = bySource('youtube');
   const channelMap = new Map<string, number>();
   const channelWatchTimeMap = new Map<string, number>();
+  let shortFormWatchTimeSeconds = 0;
+  let longFormWatchTimeSeconds = 0;
   for (const event of youtubeEvents) {
     const channel = metaString(event, 'channel') || event.subtitle || 'Unknown channel';
     addToMap(channelMap, channel, 1);
     if (Number.isFinite(event.durationSec) && (event.durationSec ?? 0) > 0) {
       addToMap(channelWatchTimeMap, channel, (event.durationSec ?? 0) / 3600);
+      const videoFormat = metaString(event, 'videoFormat').toLowerCase();
+      if (['short', 'shorts', 'shortform', 'short-form'].includes(videoFormat)) {
+        shortFormWatchTimeSeconds += event.durationSec ?? 0;
+      } else if (['long', 'longform', 'long-form'].includes(videoFormat)) {
+        longFormWatchTimeSeconds += event.durationSec ?? 0;
+      }
     }
   }
+  const classifiedWatchTimeSeconds = shortFormWatchTimeSeconds + longFormWatchTimeSeconds;
   const watchTimeEvents = youtubeEvents.filter(
     (event) => Number.isFinite(event.durationSec) && (event.durationSec ?? 0) > 0,
   );
@@ -417,6 +438,14 @@ export function computeAnalytics(input: UnifiedEvent[]): Analytics {
         videos: youtubeEvents.length,
         watchTimeSeconds: watchTimeEvents.reduce((total, event) => total + (event.durationSec ?? 0), 0),
         watchTimeVideos: watchTimeEvents.length,
+        shortFormWatchTimeSeconds,
+        longFormWatchTimeSeconds,
+        shortFormWatchTimeShare: classifiedWatchTimeSeconds
+          ? Math.round((shortFormWatchTimeSeconds / classifiedWatchTimeSeconds) * 100)
+          : 0,
+        longFormWatchTimeShare: classifiedWatchTimeSeconds
+          ? Math.round((longFormWatchTimeSeconds / classifiedWatchTimeSeconds) * 100)
+          : 0,
         topChannels: topRanked(channelMap, 5, 'videos'),
         topChannelsByWatchTime: topRanked(channelWatchTimeMap, 5, 'hours'),
         peakBingeHour: peakHourOf(youtubeEvents),
@@ -434,6 +463,8 @@ export function computeAnalytics(input: UnifiedEvent[]): Analytics {
   let responseChars = 0;
   let chatgptWords = 0;
   let geminiWords = 0;
+  let geminiPromptWords = 0;
+  let geminiResponseWords = 0;
 
   for (const event of aiEvents) {
     const date = isDate(event.timestamp);
@@ -456,10 +487,16 @@ export function computeAnalytics(input: UnifiedEvent[]): Analytics {
     } else {
       const p = metaNumber(event, 'promptWords') || event.title.trim().split(/\s+/).filter(Boolean).length;
       const pc = metaNumber(event, 'promptChars') || event.title.length;
+      const responseWordCount = metaNumber(event, 'responseWords');
+      const responseCharCount = metaNumber(event, 'responseChars');
       promptCount += 1;
-      wordCount += p;
+      responseCount += responseWordCount > 0 ? 1 : 0;
+      wordCount += p + responseWordCount;
       promptChars += pc;
-      geminiWords += p;
+      responseChars += responseCharCount;
+      geminiPromptWords += p;
+      geminiResponseWords += responseWordCount;
+      geminiWords += p + responseWordCount;
       const emojis = metaString(event, 'emojis').split(',').filter(Boolean);
       for (const emoji of emojis) addToMap(emojiMap, emoji, 1);
     }
@@ -479,6 +516,15 @@ export function computeAnalytics(input: UnifiedEvent[]): Analytics {
         ? 'chatgpt'
         : 'gemini';
   const aiShareTotal = chatgptWords + geminiWords;
+  const geminiEvents = bySource('gemini');
+  const gemini: GeminiStats | undefined = geminiEvents.length
+    ? {
+        sessions: geminiEvents.length,
+        promptWords: geminiPromptWords,
+        responseWords: geminiResponseWords,
+        totalWords: geminiPromptWords + geminiResponseWords,
+      }
+    : undefined;
   const ai: AiStats | undefined = aiEvents.length
     ? {
         prompts: promptCount,
@@ -600,6 +646,7 @@ export function computeAnalytics(input: UnifiedEvent[]): Analytics {
     overview,
     spotify,
     youtube,
+    gemini,
     ai,
     github,
     screentime,

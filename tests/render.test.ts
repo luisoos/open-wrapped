@@ -70,6 +70,49 @@ describe('UI smoke rendering', () => {
     expect(html).toContain('1 h');
   });
 
+  it('renders independent YouTube and Gemini story pages with a Shorts watch-time comparison', () => {
+    const analytics = computeAnalytics([
+      {
+        id: 'youtube-short',
+        source: 'youtube',
+        category: 'video',
+        timestamp: new Date(2026, 2, 4, 12).toISOString(),
+        durationSec: 900,
+        title: 'Short',
+        meta: { videoFormat: 'short' },
+      },
+      {
+        id: 'youtube-long',
+        source: 'youtube',
+        category: 'video',
+        timestamp: new Date(2026, 2, 4, 13).toISOString(),
+        durationSec: 2700,
+        title: 'Long',
+        meta: { videoFormat: 'long' },
+      },
+      {
+        id: 'gemini-prompt',
+        source: 'gemini',
+        category: 'ai_chat',
+        timestamp: new Date(2026, 2, 4, 14).toISOString(),
+        title: 'Prompt',
+        meta: { promptWords: 3, responseWords: 12 },
+      },
+    ]);
+    const slides = buildStory(analytics);
+    const youtubeSlide = slides.find((item) => item.kind === 'youtube');
+    const geminiSlide = slides.find((item) => item.kind === 'gemini');
+    if (!youtubeSlide || !geminiSlide) throw new Error('Expected separate YouTube and Gemini slides');
+
+    const youtubeHtml = renderToString(createElement(SlideContent, { slide: youtubeSlide, analytics }));
+    const geminiHtml = renderToString(createElement(SlideContent, { slide: geminiSlide, analytics }));
+    expect(youtubeHtml).toContain('Shorts vs. longform watch time');
+    expect(youtubeHtml).toContain('25%');
+    expect(youtubeHtml).toContain('75%');
+    expect(geminiHtml).toContain('Gemini was part of your thinking');
+    expect(geminiHtml).toContain('words exchanged');
+  });
+
   it('pins slide footers below a scrollable body and falls back to total contributions', () => {
     const events: UnifiedEvent[] = [
       {

@@ -11,6 +11,13 @@ import {
   stripHtml,
   toStringValue,
 } from './utils';
+import {
+  extractDivsByClass,
+  formatHtmlAnswer,
+  htmlToText,
+  parseGermanTakeoutTimestamp,
+  takeoutTimestampMatch,
+} from './googleTakeoutHtml';
 
 const PROMPT_PREFIXES =
   /^(?:prompt(?:\s*:)?|asked(?:\s*:)?|frage(?:\s*:)?|fragte(?:\s*:)?|chat(?:ted)? with gemini(?:\s*:)?|gemini(?:\s*:)?|conversation with gemini(?:\s*:)?|gespräch mit gemini(?:\s*:)?|search(?:ed)? for(?:\s*:)?|gesucht nach(?:\s*:)?)\s*/i;
@@ -61,6 +68,22 @@ function isCsv(input: ParserInput): boolean {
   return /\.(?:csv|tsv)$/i.test(input.filename);
 }
 
+function isHtml(input: ParserInput): boolean {
+  return /\.html?$/i.test(input.filename) || /^\s*<!doctype html|^\s*<html\b/i.test(input.content);
+}
+
+function looksLikeGeminiHtml(content: string): boolean {
+  return extractDivsByClass(content, 'outer-cell').some((entry) => {
+    const header = extractDivsByClass(entry.html, 'header-cell')
+      .map((cell) => htmlToText(cell.html))
+      .join(' ');
+    const body = extractDivsByClass(entry.html, 'content-cell').find((cell) =>
+      takeoutTimestampMatch(cell.html),
+    );
+    return /gemini/i.test(header) && Boolean(body && /\bPrompt\s*:/i.test(htmlToText(body.html)));
+  });
+}
+
 function looksLikeGeminiCsv(rows: ActivityRow[]): boolean {
   return rows.some((row) => {
     if (!rowField(row, TIME_FIELDS) && !rowField(row, DATE_FIELDS)) return false;
@@ -78,8 +101,72 @@ function cleanPrompt(value: string): string {
   return text || 'Gemini prompt';
 }
 
+function parseGeminiHtml(input: ParserInput): ParserResult {
+  const events: ParserResult['events'] = [];
+  let malformed = 0;
+  const entries = extractDivsByClass(input.content, 'outer-cell');
+
+  entries.forEach((entry, index) => {
+    const header = extractDivsByClass(entry.html, 'header-cell')
+      .map((cell) => htmlToText(cell.html))
+      .join(' ');
+    if (!/gemini/i.test(header)) return;
+
+    const body = extractDivsByClass(entry.html, 'content-cell').find((cell) =>
+      takeoutTimestampMatch(cell.html),
+    );
+    const timestampMatch = body ? takeoutTimestampMatch(body.html) : null;
+    const timestamp = timestampMatch ? parseGermanTakeoutTimestamp(timestampMatch.text) : null;
+    if (!body || !timestampMatch || !timestamp) {
+      malformed += 1;
+      return;
+    }
+
+    const prompt = htmlToText(body.html.slice(0, timestampMatch.index))
+      .replace(/^\s*(?:Prompt|Frage)\s*:\s*/i, '')
+      .trim();
+    if (!prompt) {
+      malformed += 1;
+      return;
+    }
+
+    const response = formatHtmlAnswer(body.html.slice(timestampMatch.index + timestampMatch.text.length));
+    const promptWords = countWords(prompt);
+    const responseWords = countWords(response);
+    const emojis = extractEmojis(prompt);
+    events.push(
+      makeEvent(
+        'gemini',
+        'ai_chat',
+        timestamp,
+        {
+          title: prompt,
+          subtitle: 'Gemini',
+          value: 1,
+          meta: {
+            product: 'gemini',
+            promptChars: prompt.length,
+            promptWords,
+            response,
+            responseChars: response.length,
+            responseWords,
+            emojis: emojis.join(','),
+          },
+        },
+        index,
+      ),
+    );
+  });
+
+  return {
+    events,
+    warnings: malformed ? [`Skipped ${malformed} malformed Gemini HTML entries.`] : [],
+  };
+}
+
 export function detectGemini(input: ParserInput): boolean {
   const filename = input.filename.toLowerCase();
+  if (isHtml(input)) return looksLikeGeminiHtml(input.content);
   if (/myactivity|meine.?aktivit|gemini/.test(filename)) return true;
   if (isCsv(input)) return looksLikeGeminiCsv(csvRows(input));
   const rows = jsonRows(input);
@@ -96,6 +183,7 @@ export function detectGemini(input: ParserInput): boolean {
 
 export function parseGemini(input: ParserInput): ParserResult | null {
   if (!detectGemini(input)) return null;
+  if (isHtml(input)) return parseGeminiHtml(input);
   const rows = isCsv(input) ? csvRows(input) : jsonRows(input);
   const events: ParserResult['events'] = [];
   let malformed = 0;
