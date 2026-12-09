@@ -269,6 +269,9 @@ function SpotifySlide({ analytics, slide }: { analytics: Analytics; slide: Story
 function YoutubeSlide({ analytics, slide }: { analytics: Analytics; slide: StorySlide }) {
   const stats = analytics.youtube;
   if (!stats) return null;
+  const channelRanking = stats.topChannelsByWatchTime.length
+    ? stats.topChannelsByWatchTime
+    : stats.topChannels;
   return (
     <SlideFrame
       slide={slide}
@@ -300,12 +303,23 @@ function YoutubeSlide({ analytics, slide }: { analytics: Analytics; slide: Story
       </div>
       <div className="mt-5 flex min-h-0 flex-col">
         <p className="mb-2 flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--lw-text)]/45">
-          <Youtube size={11} /> top channels{stats.watchTimeSeconds > 0 ? ' by watch time' : ''}
+          <Youtube size={11} /> top channels{stats.topChannelsByWatchTime.length ? ' by watch time' : ''}
         </p>
-        <RankList
-          items={stats.watchTimeSeconds > 0 ? stats.topChannelsByWatchTime : stats.topChannels}
-          accent={slide.theme.accent}
-        />
+        {stats.topChannels.length ? (
+          <RankList
+            items={channelRanking}
+            accent={slide.theme.accent}
+          />
+        ) : (
+          <p className="rounded-xl border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] px-3 py-3 text-[10px] leading-relaxed text-[var(--lw-text)]/50">
+            Channel names were not included for these videos.
+          </p>
+        )}
+        {stats.unattributedVideos > 0 && (
+          <p className="mt-2 text-[9px] text-[var(--lw-text)]/40">
+            {formatCompact(stats.unattributedVideos)} videos without channel details
+          </p>
+        )}
       </div>
       {(stats.shortFormWatchTimeSeconds > 0 || stats.longFormWatchTimeSeconds > 0) && (
         <Reveal className="mt-4 rounded-xl border border-[var(--lw-border)] bg-[var(--lw-surface-strong)] p-3">

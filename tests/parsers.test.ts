@@ -166,6 +166,36 @@ describe('youtube adapter', () => {
       durationSec: 120,
     });
   });
+
+  it('reads channel handles from Shorts metadata and leaves missing channels unattributed', () => {
+    const result = parseYoutube({
+      filename: 'watch-history.json',
+      content: JSON.stringify([
+        {
+          title: 'Watched a quick creator tip',
+          titleUrl: 'https://www.youtube.com/shorts/short123',
+          subtitles: [{ name: 'Creator One', url: 'https://www.youtube.com/@creatorone' }],
+          time: '2026-03-04T12:00:00Z',
+        },
+        {
+          title: 'Watched a deleted Short',
+          titleUrl: 'https://www.youtube.com/shorts/deleted123',
+          time: '2026-03-04T13:00:00Z',
+        },
+      ]),
+    });
+
+    expect(result?.events[0]).toMatchObject({
+      subtitle: 'Creator One',
+      meta: {
+        channel: 'Creator One',
+        channelUrl: 'https://www.youtube.com/@creatorone',
+        videoFormat: 'short',
+      },
+    });
+    expect(result?.events[1]?.subtitle).toBeUndefined();
+    expect(result?.events[1]?.meta?.channel).toBeUndefined();
+  });
 });
 
 describe('chatgpt adapter', () => {

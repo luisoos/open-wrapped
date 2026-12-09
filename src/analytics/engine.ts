@@ -29,6 +29,7 @@ export interface SpotifyStats {
 
 export interface YoutubeStats {
   videos: number;
+  unattributedVideos: number;
   watchTimeSeconds: number;
   watchTimeVideos: number;
   shortFormWatchTimeSeconds: number;
@@ -414,13 +415,16 @@ export function computeAnalytics(input: UnifiedEvent[]): Analytics {
   const youtubeEvents = bySource('youtube');
   const channelMap = new Map<string, number>();
   const channelWatchTimeMap = new Map<string, number>();
+  let unattributedVideos = 0;
   let shortFormWatchTimeSeconds = 0;
   let longFormWatchTimeSeconds = 0;
   for (const event of youtubeEvents) {
-    const channel = metaString(event, 'channel') || event.subtitle || 'Unknown channel';
-    addToMap(channelMap, channel, 1);
+    const channel = metaString(event, 'channel') || event.subtitle || '';
+    const knownChannel = Boolean(channel.trim()) && !/^(?:unknown(?: channel)?|n\/a|none|null)$/i.test(channel.trim());
+    if (knownChannel) addToMap(channelMap, channel.trim(), 1);
+    else unattributedVideos += 1;
     if (Number.isFinite(event.durationSec) && (event.durationSec ?? 0) > 0) {
-      addToMap(channelWatchTimeMap, channel, (event.durationSec ?? 0) / 3600);
+      if (knownChannel) addToMap(channelWatchTimeMap, channel.trim(), (event.durationSec ?? 0) / 3600);
       const videoFormat = metaString(event, 'videoFormat').toLowerCase();
       if (['short', 'shorts', 'shortform', 'short-form'].includes(videoFormat)) {
         shortFormWatchTimeSeconds += event.durationSec ?? 0;
@@ -436,6 +440,7 @@ export function computeAnalytics(input: UnifiedEvent[]): Analytics {
   const youtube: YoutubeStats | undefined = youtubeEvents.length
     ? {
         videos: youtubeEvents.length,
+        unattributedVideos,
         watchTimeSeconds: watchTimeEvents.reduce((total, event) => total + (event.durationSec ?? 0), 0),
         watchTimeVideos: watchTimeEvents.length,
         shortFormWatchTimeSeconds,

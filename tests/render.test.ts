@@ -108,6 +108,8 @@ describe('UI smoke rendering', () => {
     const youtubeHtml = renderToString(createElement(SlideContent, { slide: youtubeSlide, analytics }));
     const geminiHtml = renderToString(createElement(SlideContent, { slide: geminiSlide, analytics }));
     expect(youtubeHtml).toContain('Shorts vs. longform watch time');
+    expect(youtubeHtml).toContain('Channel names were not included for these videos.');
+    expect(youtubeHtml).not.toContain('Unknown channel');
     expect(youtubeHtml).toContain('25%');
     expect(youtubeHtml).toContain('75%');
     expect(geminiHtml).toContain('Gemini was part of your thinking');

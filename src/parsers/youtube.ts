@@ -41,15 +41,20 @@ const CHANNEL_FIELDS = [
   'channelname',
   'channeltitle',
   'ownerchannelname',
+  'channelhandle',
+  'channelid',
   'channel',
   'creator',
+  'creatorname',
   'author',
+  'authorname',
   'uploader',
   'subtitle',
   'kanalname',
   'kanaltitel',
   'kanal',
 ];
+const CHANNEL_URL_FIELDS = ['channelurl', 'ownerchannelurl', 'creatorurl', 'authorurl', 'uploaderurl'];
 const URL_FIELDS = ['titleurl', 'videourl', 'watchurl', 'url', 'link'];
 const WATCH_TIME_FIELDS = [
   'watchtime',
@@ -115,7 +120,17 @@ function channelName(value: unknown): string {
     return '';
   }
   if (isRecord(value)) {
-    for (const key of ['name', 'channelName', 'channel', 'title', 'ownerChannelName']) {
+    for (const key of [
+      'name',
+      'channelName',
+      'channelTitle',
+      'channelHandle',
+      'handle',
+      'displayName',
+      'channel',
+      'title',
+      'ownerChannelName',
+    ]) {
       const name = channelName(value[key]);
       if (name) return name;
     }
@@ -132,17 +147,76 @@ function channelName(value: unknown): string {
       return text;
     }
   }
+  const youtubeUrl = text.match(
+    /(?:youtube\.com\/(?:@([^/?#]+)|channel\/([^/?#]+)|c\/([^/?#]+)|user\/([^/?#]+)))/i,
+  );
+  if (youtubeUrl) {
+    const channel = youtubeUrl.slice(1).find(Boolean);
+    if (!channel) return '';
+    try {
+      return decodeURIComponent(channel);
+    } catch {
+      return channel;
+    }
+  }
   return text;
 }
 
-function channelFrom(row: WatchRow): string {
+function extractChannelUrl(value: unknown): string {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const url = extractChannelUrl(item);
+      if (url) return url;
+    }
+    return '';
+  }
+  if (isRecord(value)) {
+    for (const key of ['channelUrl', 'url', 'href', 'link']) {
+      const url = extractChannelUrl(value[key]);
+      if (url) return url;
+    }
+    return '';
+  }
+  if (typeof value !== 'string') return '';
+  const text = stripHtml(value);
+  if (text.startsWith('[') || text.startsWith('{')) {
+    try {
+      return extractChannelUrl(JSON.parse(text) as unknown);
+    } catch {
+      return '';
+    }
+  }
+  return /(?:youtube\.com\/(?:@|channel\/|c\/|user\/))/i.test(text) ? text : '';
+}
+
+function channelUrlFromRow(row: WatchRow): string {
+  const explicit = rowField(row, CHANNEL_URL_FIELDS)?.value;
+  return (
+    extractChannelUrl(explicit) ||
+    extractChannelUrl(rowField(row, ['subtitles'])?.value) ||
+    extractChannelUrl(rowField(row, ['channel'])?.value)
+  );
+}
+
+function isKnownChannel(value: string): boolean {
+  return Boolean(value.trim()) && !/^(?:unknown(?: channel)?|n\/a|none|null)$/i.test(value.trim());
+}
+
+function channelFrom(row: WatchRow): string | undefined {
   for (const field of CHANNEL_FIELDS) {
     const name = channelName(rowField(row, [field])?.value);
-    if (name) return name;
+    if (isKnownChannel(name)) return name;
   }
 
   const subtitles = channelName(rowField(row, ['subtitles'])?.value);
-  return subtitles || 'Unknown channel';
+  if (isKnownChannel(subtitles)) return subtitles;
+
+  const url =
+    rowField(row, CHANNEL_URL_FIELDS)?.value ??
+    rowField(row, ['subtitles'])?.value ??
+    rowField(row, ['channel'])?.value;
+  const nameFromUrl = channelName(extractChannelUrl(url));
+  return isKnownChannel(nameFromUrl) ? nameFromUrl : undefined;
 }
 
 function timestampFrom(row: WatchRow): string | null {
@@ -386,6 +460,7 @@ export function parseYoutube(input: ParserInput): ParserResult | null {
 
     const title = rawTitle.replace(TITLE_PREFIXES, '').trim() || rawTitle;
     const channel = channelFrom(row);
+    const channelUrlValue = channelUrlFromRow(row);
     const watchTimeSec = durationSeconds(row);
     const url = plainText(rowField(row, URL_FIELDS)?.value);
     const format = videoFormat(row, url);
@@ -396,12 +471,13 @@ export function parseYoutube(input: ParserInput): ParserResult | null {
         timestamp,
         {
           title,
-          subtitle: channel,
+          ...(channel ? { subtitle: channel } : {}),
           value: 1,
           ...(watchTimeSec === undefined ? {} : { durationSec: watchTimeSec }),
           meta: {
-            channel,
             url,
+            ...(channel ? { channel } : {}),
+            ...(channelUrlValue ? { channelUrl: channelUrlValue } : {}),
             ...(format ? { videoFormat: format } : {}),
             ...(watchTimeSec === undefined ? {} : { watchTimeSec }),
           },

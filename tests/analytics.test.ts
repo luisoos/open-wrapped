@@ -127,6 +127,26 @@ describe('per-source stats', () => {
     });
   });
 
+  it('keeps videos without channel metadata out of the channel leaderboard', () => {
+    const analytics = computeAnalytics([
+      event('youtube', 'video', localIso(2026, 3, 1, 19), 'Creator video', {
+        subtitle: 'Creator One',
+        meta: { channel: 'Creator One' },
+      }),
+      event('youtube', 'video', localIso(2026, 3, 1, 20), 'Unattributed Short', {
+        meta: { videoFormat: 'short' },
+      }),
+      event('youtube', 'video', localIso(2026, 3, 1, 21), 'Legacy unknown channel', {
+        subtitle: 'Unknown channel',
+        meta: { channel: 'Unknown channel' },
+      }),
+    ]);
+
+    expect(analytics.youtube?.videos).toBe(3);
+    expect(analytics.youtube?.unattributedVideos).toBe(2);
+    expect(analytics.youtube?.topChannels).toEqual([{ label: 'Creator One', value: 1, unit: 'videos' }]);
+  });
+
   it('includes parsed Gemini replies in exchanged word counts', () => {
     const analytics = computeAnalytics([
       event('gemini', 'ai_chat', localIso(2026, 3, 1, 19), 'Explain closures', {
